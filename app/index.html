@@ -97,12 +97,13 @@ textarea.in { resize: vertical; min-height: 70px; line-height: 1.45; }
 .tile { width: 92px; height: 92px; border-radius: 10px; border: 1px solid var(--line); background: var(--soft) center/cover no-repeat; position: relative; overflow: hidden; display: grid; place-items: center; font-size: 12px; color: var(--gold-ink); font-weight: 600; text-align: center; padding: 4px; word-break: break-all; }
 .tile .x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(20,19,17,.66); color: #fff; font-size: 11px; cursor: pointer; }
 .tile .by { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px; background: rgba(20,19,17,.55); color: #fff; padding: 2px 4px; font-weight: 600; }
-.io { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.io { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .io .col { padding: 10px; min-width: 0; }
-.io .col.output { background: var(--green-bg); border-left: 1px solid var(--line); }
+.io .col.output { background: var(--green-bg); border-top: 1px solid var(--line); }
 .io .colh { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
 .io .col.output .colh { color: var(--green); }
-.io .tile { width: calc(50% - 4px); height: auto; aspect-ratio: 1; font-size: 11px; }
+.io .files { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; align-items: center; }
+.io .tile { width: 104px; height: 104px; flex: none; font-size: 11px; }
 .add { border: 1px dashed var(--faint); background: none; color: var(--muted); cursor: pointer; }
 .checks { display: flex; flex-wrap: wrap; gap: 6px; }
 .check { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: 13px; cursor: pointer; background: var(--card); }
@@ -144,11 +145,15 @@ textarea.in { resize: vertical; min-height: 70px; line-height: 1.45; }
 .thumb .play { position: absolute; color: #fff; font-size: 16px; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
 .saving { font-size: 12px; color: var(--muted); margin-left: auto; }
 .saving.bad { color: var(--red); cursor: pointer; text-decoration: underline; }
-.viewer { position: fixed; inset: 0; z-index: 50; background: rgba(10,10,9,.94); display: flex; flex-direction: column; }
-.viewer .vbar { display: flex; gap: 8px; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; color: #fff; }
+.viewer { position: fixed; inset: 0; z-index: 50; background: #0a0a09; overflow: hidden; }
+.viewer .vbar { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; gap: 8px; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 12px 18px; color: #fff; background: linear-gradient(rgba(0,0,0,.65), rgba(0,0,0,0)); transition: opacity .2s; }
+.viewer.bare .vbar { opacity: 0; pointer-events: none; }
 .viewer .vbar .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.viewer .vbody { flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
-.viewer img, .viewer video { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+.viewer .vbody { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: zoom-in; }
+.viewer.zoomed .vbody { cursor: grab; }
+.viewer .vbody img { position: absolute; max-width: none; max-height: none; pointer-events: none; -webkit-user-drag: none; visibility: hidden; }
+.viewer .vbody.vid { top: calc(58px + env(safe-area-inset-top)); bottom: env(safe-area-inset-bottom); touch-action: auto; cursor: auto; }
+.viewer .vbody video { width: 100%; height: 100%; object-fit: contain; }
 .viewer .btn { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.2); color: #fff; text-decoration: none; }
 .boot { min-height: 60vh; display: grid; place-items: center; color: var(--muted); }
 .late { color: var(--orange); }
@@ -622,7 +627,7 @@ function cardView(c) {
       h('div', { class: 'checks', style: 'margin-bottom:12px' }, R.PLATFORMS.map((x) => h('label', { class: 'check' },
         h('input', { type: 'checkbox', checked: c.platforms.indexOf(x) >= 0, disabled: !R.canPlatforms(u, c),
           onchange: (e) => setField(c, 'platforms', e.target.checked ? c.platforms.concat([x]) : c.platforms.filter((y) => y !== x), true) }), x))),
-      // One box: what the work starts from, and what came out of it, side by side. Both stay.
+      // One box: what the work starts from on top, what came out of it under it. Both stay.
       h('div', { class: 'io' },
         filesCol(c, 'raw', 'Raw data', R.canRaw(u, c)),
         filesCol(c, 'output', 'Output', R.canOutput(u, c)))),
@@ -703,7 +708,7 @@ function refreshFoot(c) {
 
 function cardFoot(c, p) {
   const u = me();
-  const b = [];
+  const b = [h('button', { class: 'btn primary', onclick: () => goBack() }, '‹ Back')];
   if (R.canDelete(u)) b.push(h('button', { class: 'btn ghost danger', onclick: () => ask('Delete ' + c.id + '? Its files go too.', 'Delete', async () => {
     await api('card.delete', { id: c.id });
     D.cards = D.cards.filter((x) => x.id !== c.id);
@@ -722,7 +727,7 @@ function cardFoot(c, p) {
       ? h('button', { class: 'btn', onclick: (e) => busy(e.currentTarget, () => act(c, 'card.unposted')) }, 'Not posted')
       : !R.isApproved(c, p) ? null : h('button', { class: 'btn gold', onclick: (e) => busy(e.currentTarget, () => act(c, 'card.posted', null, 'Posted ✓')) }, 'Mark posted'));
   }
-  return b.length ? h('div', { class: 'foot' }, h('div', { class: 'inner' }, b)) : null;
+  return h('div', { class: 'foot' }, h('div', { class: 'inner' }, b));
 }
 
 /* ---------- Files: uploaded straight to the bucket (with a small picture for the lists), links, a viewer ---------- */
@@ -754,14 +759,121 @@ function fileTile(c, key, f, ok) {
     } }, '✕') : null);
 }
 
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+function fullScreen(on) {
+  const d = document.documentElement;
+  const fn = on ? d.requestFullscreen || d.webkitRequestFullscreen : document.exitFullscreen || document.webkitExitFullscreen;
+  if (!fn || !!fsEl() === on) return;
+  try { const r = fn.call(on ? d : document); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not on this phone */ }
+}
+
+/** A picture or video on the whole screen. Pictures: pinch, wheel or double tap to zoom, drag to move, one tap hides the bar. */
 function viewer(f) {
-  sheet('', (close) => [
+  const vid = f.type === 'video';
+  const canFs = !vid && (document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  let box, img, stop = () => {};
+  const o = sheet('', (close) => [
     h('div', { class: 'vbar' }, h('span', { class: 'nm' }, f.name),
+      canFs ? h('button', { class: 'btn small', title: 'Full screen', 'aria-label': 'Full screen', onclick: () => fullScreen(!fsEl()) }, '⛶') : null,
       h('a', { class: 'btn small', href: f.src, target: '_blank', rel: 'noopener' }, 'Open original'),
       h('button', { class: 'btn small', onclick: close, 'aria-label': 'Close' }, '✕')),
-    h('div', { class: 'vbody', onclick: (e) => { if (e.target.classList.contains('vbody')) close(); } },
-      f.type === 'video' ? h('video', { src: f.src, controls: true, playsinline: true, autoplay: true, poster: f.thumbSrc || null }) : h('img', { src: f.src, alt: f.name }))
-  ], null, { viewer: true });
+    box = h('div', { class: 'vbody' + (vid ? ' vid' : '') },
+      vid ? h('video', { src: f.src, controls: true, playsinline: true, autoplay: true, poster: f.thumbSrc || null }) : (img = h('img', { alt: f.name, draggable: 'false' })))
+  ], null, { viewer: true, onClose: () => { stop(); fullScreen(false); } });
+  if (!vid) stop = zoomer(o.el, box, img, f);
+}
+
+/** Fits the picture to the screen and lets it zoom and move. Gives back a function that stops it. */
+function zoomer(root, box, img, f) {
+  const MAX = 6;
+  let s = 1, tx = 0, ty = 0, W = 0, H = 0, fw = 0, fh = 0, ready = false;
+  const fit = () => {
+    W = box.clientWidth; H = box.clientHeight;
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!nw || !nh || !W || !H) return false;
+    const k = Math.min(W / nw, H / nh);
+    fw = nw * k; fh = nh * k;
+    return true;
+  };
+  const draw = () => {
+    if (!ready) return;
+    const iw = fw * s, ih = fh * s;
+    tx = iw <= W ? (W - iw) / 2 : Math.min(0, Math.max(W - iw, tx));
+    ty = ih <= H ? (H - ih) / 2 : Math.min(0, Math.max(H - ih, ty));
+    img.style.cssText = 'visibility:visible;left:' + tx + 'px;top:' + ty + 'px;width:' + iw + 'px;height:' + ih + 'px';
+    root.classList.toggle('zoomed', s > 1.01);
+  };
+  // Zoom to ns, keeping the point (cx, cy) of the screen where it is.
+  const zoomAt = (ns, cx, cy) => {
+    ns = Math.min(MAX, Math.max(1, ns));
+    const qx = (cx - tx) / s, qy = (cy - ty) / s;
+    s = ns; tx = cx - s * qx; ty = cy - s * qy;
+    draw();
+  };
+  const onLoad = () => { if (fit()) { if (!ready) { ready = true; s = 1; } draw(); } };
+  img.addEventListener('load', onLoad);
+  // The small copy shows at once; the full picture takes its place when it has come (same shape, so nothing jumps).
+  if (f.thumbSrc) {
+    img.src = f.thumbSrc;
+    const full = new Image();
+    full.onload = () => { img.src = f.src; };
+    full.src = f.src;
+  } else img.src = f.src;
+  const onResize = () => { if (ready && fit()) draw(); };
+  addEventListener('resize', onResize);
+
+  const pts = new Map();
+  let prev = null, moved = 0, multi = false, downAt = 0, lastTap = null, tapT = 0;
+  const at = (e) => { const r = box.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const mid = () => {
+    const a = Array.from(pts.values());
+    return a.length > 1 ? { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) } : { x: a[0].x, y: a[0].y, d: 0 };
+  };
+  box.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    try { box.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+    pts.set(e.pointerId, at(e));
+    if (pts.size === 1) { moved = 0; multi = false; downAt = Date.now(); } else multi = true;
+    prev = mid();
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId) || !ready) return;
+    pts.set(e.pointerId, at(e));
+    const m = mid();
+    moved += Math.hypot(m.x - prev.x, m.y - prev.y);
+    if (pts.size > 1 && prev.d) {
+      const ns = Math.min(MAX, Math.max(1, s * m.d / prev.d));
+      const qx = (prev.x - tx) / s, qy = (prev.y - ty) / s;
+      s = ns; tx = m.x - s * qx; ty = m.y - s * qy;
+    } else { tx += m.x - prev.x; ty += m.y - prev.y; }
+    draw();
+    prev = m;
+  });
+  const tap = (p) => {
+    const now = Date.now();
+    if (lastTap && now - lastTap.t < 300 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40) {
+      clearTimeout(tapT); lastTap = null;
+      zoomAt(s > 1.01 ? 1 : 2.5, p.x, p.y);
+      return;
+    }
+    lastTap = { t: now, x: p.x, y: p.y };
+    tapT = setTimeout(() => { lastTap = null; root.classList.toggle('bare'); }, 300);
+  };
+  const up = (e) => {
+    if (!pts.delete(e.pointerId)) return;
+    if (pts.size) { prev = mid(); return; }
+    if (e.type === 'pointerup' && !multi && moved < 10 && Date.now() - downAt < 400) tap(at(e));
+  };
+  box.addEventListener('pointerup', up);
+  box.addEventListener('pointercancel', up);
+  box.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const p = at(e);
+    const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
+    zoomAt(s * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.002)), p.x, p.y);
+  }, { passive: false });
+  root.addEventListener('gesturestart', (e) => e.preventDefault());
+  return () => { removeEventListener('resize', onResize); clearTimeout(tapT); };
 }
 
 function addLink(c, key) {
