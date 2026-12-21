@@ -983,17 +983,27 @@ function copyText(t) {
 function editUser(u) {
   const isNew = !u;
   const f = u ? JSON.parse(JSON.stringify(u)) : { name: '', kind: 'agent', username: '', pages: [], can: { output: true, caption: true }, instructions: '', password: '' };
-  if (f.pages === 'all') f.pages = D.pages.map((p) => p.id);
+  // "All pages": the pages added later too.
+  f.all = f.pages === 'all';
+  if (f.all) f.pages = D.pages.map((p) => p.id);
   f.password = '';
+  const off = 'opacity:.45;pointer-events:none';
+  const pagesBox = h('div', { class: 'checks', style: f.all ? off : '' }, D.pages.map((p) => h('label', { class: 'check' },
+    h('input', { type: 'checkbox', checked: f.pages.indexOf(p.id) >= 0, onchange: (e) => { f.pages = e.target.checked ? f.pages.concat([p.id]) : f.pages.filter((x) => x !== p.id); } }), p.name)));
   const admin = f.kind === 'admin';
   sheet(isNew ? 'New user' : u.name, h('div', null,
     h('div', { class: 'two' },
       h('div', { class: 'field' }, h('label', null, 'Name'), h('input', { class: 'in', value: f.name, placeholder: 'e.g. Gemini', oninput: (e) => { f.name = e.target.value; } })),
       h('div', { class: 'field' }, h('label', null, 'Username'), h('input', { class: 'in', dir: 'ltr', value: f.username, placeholder: 'gemini', autocapitalize: 'off', oninput: (e) => { f.username = e.target.value.trim().toLowerCase(); } }))),
     admin ? h('div', { class: 'note' }, 'The admin sees and changes everything.') : [
-      h('div', { class: 'field' }, h('label', null, 'Pages they work on'), D.pages.length ? h('div', { class: 'checks' }, D.pages.map((p) => h('label', { class: 'check' },
-        h('input', { type: 'checkbox', checked: f.pages.indexOf(p.id) >= 0, onchange: (e) => { f.pages = e.target.checked ? f.pages.concat([p.id]) : f.pages.filter((x) => x !== p.id); } }), p.name)))
-        : h('div', { class: 'small muted' }, 'Add a page first.')),
+      h('div', { class: 'field' }, h('label', null, 'Pages they work on'),
+        h('label', { class: 'check', style: 'margin-bottom:8px' }, h('input', { type: 'checkbox', checked: f.all,
+          onchange: (e) => {
+            f.all = e.target.checked;
+            pagesBox.style.cssText = f.all ? off : '';
+            if (f.all) { f.pages = D.pages.map((p) => p.id); pagesBox.querySelectorAll('input').forEach((i) => { i.checked = true; }); }
+          } }), h('b', null, 'All pages'), h('span', { class: 'muted' }, ' (new ones too)')),
+        D.pages.length ? pagesBox : h('div', { class: 'small muted' }, 'No pages yet.')),
       h('div', { class: 'field' }, h('label', null, 'What they can do'), h('div', { class: 'checks' }, R.CAN.map(([k, l]) => h('label', { class: 'check' },
         h('input', { type: 'checkbox', checked: !!f.can[k], onchange: (e) => { f.can[k] = e.target.checked; } }), l))),
         h('div', { class: 'hint' }, 'They read the cards and the info of their pages. Only you add pages and users.')),
@@ -1021,8 +1031,7 @@ function editUser(u) {
     h('button', { class: 'btn primary', onclick: (e) => busy(e.currentTarget, async () => {
       if (!f.name.trim() || !f.username) throw new Error('Write the name and the username.');
       if (f.password && f.password.length < 8) throw new Error('The password needs at least 8 characters.');
-      const all = D.pages.length && D.pages.every((p) => f.pages.indexOf(p.id) >= 0) && u && u.pages === 'all';
-      const r = await api('user.save', { id: u ? u.id : '', name: f.name, username: f.username, pages: all ? 'all' : f.pages, can: f.can, instructions: f.instructions, password: f.password || undefined });
+      const r = await api('user.save', { id: u ? u.id : '', name: f.name, username: f.username, pages: f.all ? 'all' : f.pages, can: f.can, instructions: f.instructions, password: f.password || undefined });
       const i = D.users.findIndex((x) => x.id === r.user.id);
       if (i >= 0) D.users[i] = r.user; else D.users.push(r.user);
       if (r.user.id === D.me.id) Object.assign(D.me, r.user);
