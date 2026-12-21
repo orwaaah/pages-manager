@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pages Manager</title>
+<meta name="theme-color" content="#141311">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pages">
+<meta name="format-detection" content="telephone=no">
+<style>
+:root {
+  --brand: #141311; --brand-ink: #fff;
+  --gold: #b39463; --gold-ink: #8a6d3f; --gold-soft: #f5efe4;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bg: #f6f4f0; --card: #fff; --ink: #1a1815; --muted: #8c867c; --faint: #b3ada3; --line: #ebe7df; --soft: #f8f6f2;
+  --red: #b4483d; --red-bg: #faefed; --green: #3d7a57; --green-bg: #edf5f0; --orange: #a3701f; --orange-bg: #faf3e6;
+  --blue: #46658f; --blue-bg: #eef2f7; --purple: #6c5da3; --purple-bg: #f2f0f8; --gray-bg: #f0ede7;
+  --radius: 14px; --shadow: 0 1px 2px rgba(26,24,21,.04), 0 4px 14px rgba(26,24,21,.04);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body { font-family: var(--font); background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+button, input, textarea, select { font: inherit; color: inherit; }
+h1, h2, h3 { margin: 0; line-height: 1.25; font-weight: 650; letter-spacing: -.01em; }
+a { color: var(--gold-ink); }
+.pre { white-space: pre-wrap; word-break: break-word; }
+[dir=auto] { unicode-bidi: plaintext; }
+
+.topbar { position: sticky; top: 0; z-index: 20; background: var(--brand); color: #fff; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 14px; }
+.brand { display: flex; align-items: baseline; gap: 8px; flex: none; font-weight: 750; letter-spacing: .08em; font-size: 14px; }
+.brand small { font-weight: 500; letter-spacing: .02em; color: rgba(255,255,255,.6); font-size: 12px; }
+.picker { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); color: #fff; border-radius: 999px; height: 36px; padding: 0 12px 0 6px; cursor: pointer; }
+.picker .dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; flex: none; }
+.picker .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 14px; flex: 1; text-align: left; }
+.me { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: none; color: #fff; font-weight: 700; cursor: pointer; flex: none; }
+
+main { max-width: 760px; margin: 0 auto; padding: 16px 16px 96px; }
+.ph { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.ph h1 { font-size: 24px; flex: 1; }
+.seg { display: flex; gap: 4px; background: var(--gray-bg); border-radius: 12px; padding: 4px; margin-bottom: 12px; }
+.seg button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 8px 6px; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.seg button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.n { background: var(--gold); color: #fff; border-radius: 999px; font-size: 11px; padding: 0 6px; min-width: 18px; line-height: 18px; font-weight: 700; }
+.chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; scrollbar-width: none; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+.btn { border: 1px solid var(--line); background: var(--card); border-radius: 11px; min-height: 40px; padding: 0 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+.btn.gold { background: var(--gold); color: #fff; border-color: var(--gold); }
+.btn.good { background: var(--green); color: #fff; border-color: var(--green); }
+.btn.small { min-height: 32px; padding: 0 10px; font-size: 13px; border-radius: 9px; }
+.btn.ghost { background: none; }
+.btn.danger { color: var(--red); }
+.btn:disabled { opacity: .45; cursor: default; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
+.card .top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.card .top .grow { flex: 1; }
+.card h3 { font-size: 15px; }
+.thumbs { display: flex; gap: 6px; }
+.thumb { width: 64px; height: 64px; border-radius: 9px; background: var(--soft) center/cover no-repeat; border: 1px solid var(--line); flex: none; position: relative; display: grid; place-items: center; font-size: 11px; color: var(--muted); overflow: hidden; }
+.thumb .more { position: absolute; inset: 0; background: rgba(20,19,17,.55); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.st { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 650; padding: 3px 8px; border-radius: 999px; background: var(--gray-bg); color: var(--muted); width: fit-content; }
+.st.gold { background: var(--gold-soft); color: var(--gold-ink); }
+.st.green { background: var(--green-bg); color: var(--green); }
+.st.blue { background: var(--blue-bg); color: var(--blue); }
+.st.orange { background: var(--orange-bg); color: var(--orange); }
+.st.purple { background: var(--purple-bg); color: var(--purple); }
+.pfs { display: flex; gap: 4px; flex-wrap: wrap; }
+.pf { font-size: 11px; font-weight: 600; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: var(--muted); }
+.empty { text-align: center; color: var(--muted); padding: 40px 16px; background: var(--card); border: 1px dashed var(--line); border-radius: var(--radius); }
+
+.sec { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.sec h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.sec h2 .grow { flex: 1; }
+.sec.raw { border-left: 4px solid var(--faint); }
+.sec.out { border-left: 4px solid var(--green); }
+.field { margin-bottom: 12px; }
+.field:last-child { margin-bottom: 0; }
+.field label, .lbl { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+.field .hint, .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.in { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--card); outline: none; }
+.in:focus { border-color: var(--gold); }
+textarea.in { resize: vertical; min-height: 70px; line-height: 1.45; }
+.in:disabled { background: var(--soft); color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.files { display: flex; flex-wrap: wrap; gap: 8px; }
+.tile { width: 92px; height: 92px; border-radius: 10px; border: 1px solid var(--line); background: var(--soft) center/cover no-repeat; position: relative; overflow: hidden; display: grid; place-items: center; font-size: 12px; color: var(--gold-ink); font-weight: 600; text-align: center; padding: 4px; word-break: break-all; }
+.tile .x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(20,19,17,.66); color: #fff; font-size: 11px; cursor: pointer; }
+.tile .by { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px; background: rgba(20,19,17,.55); color: #fff; padding: 2px 4px; font-weight: 600; }
+.io { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.io .col { padding: 10px; min-width: 0; }
+.io .col.output { background: var(--green-bg); border-left: 1px solid var(--line); }
+.io .colh { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
+.io .col.output .colh { color: var(--green); }
+.io .tile { width: calc(50% - 4px); height: auto; aspect-ratio: 1; font-size: 11px; }
+.add { border: 1px dashed var(--faint); background: none; color: var(--muted); cursor: pointer; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.check { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: 13px; cursor: pointer; background: var(--card); }
+.check input { margin: 0; accent-color: var(--gold); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.grow { flex: 1; }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.lrow { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; flex: none; }
+.small { font-size: 13px; }
+.muted { color: var(--muted); }
+.note { background: var(--gold-soft); border: 1px solid #eadfcb; border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+.note.blue { background: var(--blue-bg); border-color: #d7e0ec; }
+.history { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.history div { padding: 3px 0; border-top: 1px solid var(--line); }
+.history div:first-child { border-top: 0; }
+.key { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; word-break: break-all; }
+
+.back { border: 0; background: none; font-weight: 600; color: var(--muted); cursor: pointer; padding: 0; margin-bottom: 10px; display: inline-flex; gap: 4px; align-items: center; }
+.foot { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,.96); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; justify-content: flex-end; z-index: 15; }
+.foot .inner { max-width: 760px; margin: 0 auto; width: 100%; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.sheet-wrap { position: fixed; inset: 0; background: rgba(20,19,17,.45); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--bg); width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; max-height: 86vh; overflow: auto; padding: 16px; }
+.sheet h2 { font-size: 18px; margin-bottom: 12px; }
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--brand); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; z-index: 60; box-shadow: var(--shadow); }
+.preview { position: fixed; top: 60px; right: 12px; z-index: 30; }
+@media (max-width: 480px) { .grid { grid-template-columns: 1fr; } .brand small { display: none; } }
+/* The real app */
+.topbar { padding-top: env(safe-area-inset-top); height: calc(54px + env(safe-area-inset-top)); }
+.login { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--brand); }
+.login form { background: var(--bg); border-radius: 18px; padding: 22px; width: 100%; max-width: 360px; }
+.login .logo { font-weight: 750; letter-spacing: .08em; font-size: 15px; margin-bottom: 18px; }
+.login .logo small { font-weight: 500; color: var(--muted); letter-spacing: .02em; margin-left: 6px; }
+.login .err { color: var(--red); font-size: 13px; min-height: 18px; margin: 4px 0 8px; }
+.tile.file { color: var(--ink); font-weight: 500; font-size: 11px; }
+.tile .play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 22px; text-shadow: 0 1px 6px rgba(0,0,0,.6); pointer-events: none; }
+.tile.up { background: var(--soft); color: var(--muted); font-weight: 600; font-size: 11px; }
+.tile.up .bar { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--gold); }
+.thumb .play { position: absolute; color: #fff; font-size: 16px; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+.saving { font-size: 12px; color: var(--muted); margin-left: auto; }
+.saving.bad { color: var(--red); cursor: pointer; text-decoration: underline; }
+.viewer { position: fixed; inset: 0; z-index: 50; background: rgba(10,10,9,.94); display: flex; flex-direction: column; }
+.viewer .vbar { display: flex; gap: 8px; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; color: #fff; }
+.viewer .vbar .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.viewer .vbody { flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+.viewer img, .viewer video { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+.viewer .btn { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.2); color: #fff; text-decoration: none; }
+.boot { min-height: 60vh; display: grid; place-items: center; color: var(--muted); }
+.late { color: var(--orange); }
+</style>
+</head>
+<body>
+<div id="app"><div class="boot">Loading…</div></div>
+<script>
+'use strict';
+/* =====================================================================
+   Pages Manager. Everything goes through the "pm-api" server function (see supabase/functions/pm-api).
+   Who may do what: rules.js, put here by app/build.mjs (the server uses the same file).
+   ===================================================================== */
+const R = (() => {
+/*RULES*/
+  return { KINDS, PLATFORMS, CAN, isAdmin, can, seesPage, needsOk, isReady, isApproved, canCreate, canCreateAny, canBrief, canRaw, canOutput,
+    canCaption, canSchedule, canPlatforms, canApprove, canUnapprove, canPost, canUnpost, canPostLink, canDelete, cleanTime, cleanUrl };
+})();
+const FN = window.PM_FN || 'https://gsalqgczyoekswljfemz.supabase.co/functions/v1/pm-api';
+const KINDS_UI = [['post', 'Posts'], ['story', 'Stories'], ['campaign', 'Campaigns']];
+const KIND1 = { post: 'Post', story: 'Story', campaign: 'Campaign' };
+const COLORS = ['#b39463', '#46658f', '#3d7a57', '#6c5da3', '#a3701f', '#b4483d', '#1a1815'];
+const MAX_FILE = 50 * 1024 * 1024;
+
+/* ---------- Small helpers ---------- */
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
+};
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const k in attrs || {}) {
+    const v = attrs[k];
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'style') el.style.cssText = v;
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = !!v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  const add = (c) => { if (c === null || c === undefined || c === false) return; if (Array.isArray(c)) c.forEach(add); else el.append(c.nodeType ? c : document.createTextNode(String(c))); };
+  kids.forEach(add);
+  return el;
+}
+let toastT;
+function toast(msg, ms) {
+  document.querySelectorAll('.toast').forEach((x) => x.remove());
+  const t = h('div', { class: 'toast', role: 'status' }, msg);
+  document.body.append(t);
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.remove(), ms || 2600);
+}
+const initial = (s) => (s || '?').trim().charAt(0).toUpperCase();
+const bg = (url) => url ? 'background-image:url("' + String(url).replace(/["\\]/g, '') + '")' : '';
+/** Runs fn with the button off, so a second tap can't do it twice; errors become a message. */
+async function busy(btn, fn) {
+  if (btn && btn.disabled) return;
+  if (btn) btn.disabled = true;
+  try { await fn(); } catch (e) { toast(e.message || String(e), 4000); } finally { if (btn) btn.disabled = false; }
+}
+/** Dubai time now, 'YYYY-MM-DD HH:MM' (publish times are Dubai time). */
+const dubaiNow = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+function niceTime(s) {
+  if (!s) return '';
+  const [d, t] = s.split(' ');
+  const dt = new Date(d + 'T00:00:00Z');
+  return dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) + (t ? ' ' + t : '');
+}
+const niceWhen = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Dubai' });
+
+/* ---------- The server ---------- */
+let token = store.get('pm-token') || '';
+async function api(action, payload, opts) {
+  let r;
+  try {
+    r = await fetch(FN, {
+      method: 'POST', keepalive: !!(opts && opts.keepalive),
+      headers: Object.assign({ 'content-type': 'application/json' }, token ? { authorization: 'Bearer ' + token } : {}),
+      body: JSON.stringify({ action, payload: payload || {} })
+    });
+  } catch (e) {
+    throw new Error('No connection. Check the internet and try again.');
+  }
+  let d;
+  try { d = await r.json(); } catch (e) { throw new Error('The server did not answer (' + r.status + '). Try again in a minute.'); }
+  if (!d.ok) {
+    if (d.code === 'AUTH' && action !== 'login') { signedOut(); }
+    const err = new Error(d.error || 'Something went wrong.');
+    err.status = r.status;
+    throw err;
+  }
+  return d.data;
+}
+
+/* ---------- File links: the server signs them for a week; the app keeps the first one, so pictures stay cached ---------- */
+let links = {};
+try { links = JSON.parse(store.get('pm-links') || '{}') || {}; } catch (e) { links = {}; }
+function keepLinks(cards) {
+  const now = Date.now();
+  for (const c of cards) for (const f of c.raw.concat(c.output)) {
+    for (const [p, s] of [['path', 'src'], ['thumb', 'thumbSrc']]) {
+      if (!f[p] || !f[s]) continue;
+      const old = links[f[p]];
+      if (old && old.exp > now + 864e5) f[s] = old.url;
+      else links[f[p]] = { url: f[s], exp: now + 6.5 * 864e5 };
+    }
+  }
+  for (const k in links) if (links[k].exp < now) delete links[k];
+  store.set('pm-links', JSON.stringify(links));
+  return cards;
+}
+
+/* ---------- Data ---------- */
+let D = null; // { me, pages, users, cards }
+const UI = { view: 'list', pageId: store.get('pm-page') || '', kind: 'post', filter: 'work', cardId: '', depth: 0 };
+const me = () => D.me;
+const isAdmin = () => R.isAdmin(D.me);
+const can = (what) => R.can(D.me, what);
+const myPages = () => D.pages;
+const page = () => myPages().find((p) => p.id === UI.pageId) || myPages()[0];
+const pageOf = (c) => D.pages.find((x) => x.id === c.pageId) || null;
+const cardById = (id) => D.cards.find((c) => c.id === id);
+const userName = (id) => { const u = D.users.find((x) => x.id === id); return u ? u.name : 'someone'; };
+const history_ = {}; // card id → its history (loaded when the card opens)
+let loadedAt = 0;
+
+async function load() {
+  const d = await api('boot');
+  keepLinks(d.cards);
+  // Edits still on their way keep what was typed.
+  if (D) for (const c of d.cards) { const s = saves[c.id]; if (s) Object.assign(c, s.fields); }
+  D = d;
+  loadedAt = Date.now();
+}
+/** A card the server sent back: in place of the old one (keeping what is typed and not sent yet). */
+function putCard(c) {
+  keepLinks([c]);
+  const s = saves[c.id];
+  if (s) Object.assign(c, s.fields);
+  const i = D.cards.findIndex((x) => x.id === c.id);
+  if (i >= 0) D.cards[i] = c; else D.cards.unshift(c);
+  delete history_[c.id];
+  return c;
+}
+
+/* ---------- Saving what is typed: a moment after typing stops, and before leaving ---------- */
+const saves = {}; // card id → { fields, timer, busy }
+function setField(c, field, value, now) {
+  const ready = R.isReady(c);
+  c[field] = value;
+  // Writing the caption can turn Approve on (or off).
+  if (R.isReady(c) !== ready) refreshFoot(c);
+  const s = saves[c.id] || (saves[c.id] = { fields: {}, timer: 0, busy: false });
+  s.fields[field] = value;
+  clearTimeout(s.timer);
+  showSaving('Saving…');
+  s.timer = setTimeout(() => sendSave(c.id), now ? 0 : 900);
+}
+async function sendSave(id, keepalive) {
+  const s = saves[id];
+  if (!s) return;
+  clearTimeout(s.timer);
+  if (s.busy) { s.again = true; return; }
+  const fields = s.fields;
+  if (!Object.keys(fields).length) { delete saves[id]; return; }
+  s.fields = {};
+  s.busy = true;
+  try {
+    const c = await api('card.update', Object.assign({ id }, fields), { keepalive });
+    const before = cardById(id);
+    const was = before && before.status;
+    s.busy = false;
+    putCard(c);
+    if (!Object.keys(s.fields).length && !s.again) delete saves[id];
+    showSaving('✓ Saved');
+    if (was !== c.status && c.status === 'draft') toast('Changed after the approval: it needs approval again.', 4000);
+    if (was !== c.status || 'publishAt' in fields || 'platforms' in fields) render();
+  } catch (e) {
+    s.busy = false;
+    // Keep what didn't go, to try again (unless it was typed again since).
+    for (const k in fields) if (!(k in s.fields)) s.fields[k] = fields[k];
+    if (e.status === 404) { delete saves[id]; D.cards = D.cards.filter((x) => x.id !== id); toast(e.message); if (UI.cardId === id) goBack(); return; }
+    if (e.status === 400 || e.status === 403) {
+      // The server said no (not allowed, a bad time…): put back what it has.
+      delete saves[id];
+      toast(e.message, 4500);
+      api('card.get', { id }).then((g) => { putCard(g.card); render(); }).catch(() => {});
+      return;
+    }
+    showSaving('Not saved: tap to try again', true);
+    toast('Not saved: ' + e.message, 4000);
+    return;
+  }
+  if (s.again) { s.again = false; sendSave(id, keepalive); }
+}
+function flushSaves(keepalive) { for (const id in saves) sendSave(id, keepalive); }
+function showSaving(text, bad) {
+  const el = document.getElementById('saving');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'saving' + (bad ? ' bad' : '');
+}
+const unsaved = () => Object.keys(saves).some((id) => Object.keys(saves[id].fields).length || saves[id].busy);
+window.addEventListener('pagehide', () => flushSaves(true));
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { flushSaves(true); return; }
+  // Back in the app after a while: what others did meanwhile.
+  if (D && Date.now() - loadedAt > 30000 && !unsaved() && !overlays.length && !uploading && !document.activeElement.matches('input, textarea')) {
+    load().then(() => render()).catch(() => {});
+  }
+});
+window.addEventListener('beforeunload', (e) => { if (uploading || unsaved()) { flushSaves(true); e.preventDefault(); e.returnValue = ''; } });
+
+/* =====================================================================
+   The back button: always one page back (a sheet or a picture closes first), and never out of the app.
+   Each page (a card, Info, Settings) and each open sheet is one step in the browser's history.
+   ===================================================================== */
+const overlays = []; // open sheets and pictures, the last on top
+let popWait = null;
+let armed = false;
+const navState = (extra) => Object.assign({ pm: 1, view: UI.view, cardId: UI.cardId, depth: UI.depth, y: 0 }, extra || {});
+/** Our own step back (closing a sheet from a button): resolves once the browser has done it. */
+function stepBack() {
+  return new Promise((res) => { popWait = res; history.back(); setTimeout(() => { if (popWait === res) { popWait = null; res(); } }, 600); });
+}
+/** A step under the first page, so the back button there keeps the app open. Made on the first tap. */
+function arm() {
+  if (armed) return;
+  armed = true;
+  if (UI.depth === 0 && !overlays.length) {
+    history.replaceState({ guard: 1 }, '');
+    history.pushState(navState(), '');
+  }
+}
+document.addEventListener('pointerdown', arm, true);
+document.addEventListener('keydown', arm, true);
+window.addEventListener('popstate', (e) => {
+  if (popWait) { const r = popWait; popWait = null; r(); return; }
+  // The back button with a sheet open: it closes (its step is gone already).
+  if (overlays.length) { const o = overlays.pop(); o.el.remove(); if (o.onClose) o.onClose(); return; }
+  if (!D) return;
+  const s = e.state;
+  if (!s || !s.pm) {
+    // Under the first page: stay on it.
+    UI.view = 'list'; UI.depth = 0;
+    history.pushState(navState(), '');
+    render();
+    return;
+  }
+  flushSaves();
+  UI.view = s.view; UI.cardId = s.cardId; UI.depth = s.depth;
+  render();
+  scrollTo(0, s.y || 0);
+});
+/** One page deeper (a card, Info, Settings). */
+function go(view, extra) {
+  arm();
+  flushSaves();
+  history.replaceState(Object.assign({}, history.state, { y: scrollY }), '');
+  Object.assign(UI, extra || {}, { view });
+  UI.depth += 1;
+  history.pushState(navState(), '');
+  render();
+  scrollTo(0, 0);
+}
+/** The app's own ‹ button: the same as the phone's back button. */
+function goBack() {
+  if (UI.depth > 0 && history.state && history.state.pm) { history.back(); return; }
+  flushSaves();
+  UI.view = 'list'; UI.depth = 0;
+  history.replaceState(navState(), '');
+  render();
+}
+
+/** A sheet from the bottom. close() resolves when it is gone (and its history step too). */
+function sheet(title, body, buttons, opts) {
+  arm();
+  const o = { el: null, onClose: opts && opts.onClose };
+  const close = () => {
+    const i = overlays.indexOf(o);
+    if (i < 0) return Promise.resolve();
+    overlays.splice(i, 1);
+    o.el.remove();
+    if (o.onClose) o.onClose();
+    return stepBack();
+  };
+  o.el = h('div', { class: opts && opts.viewer ? 'viewer' : 'sheet-wrap', onclick: (e) => { if (e.target === o.el && !(opts && opts.viewer)) close(); } },
+    opts && opts.viewer ? body(close) : h('div', { class: 'sheet', role: 'dialog' }, title ? h('h2', null, title) : null, body,
+      buttons ? h('div', { class: 'row', style: 'margin-top:14px;justify-content:flex-end' }, buttons(close)) : null));
+  overlays.push(o);
+  history.pushState(navState({ sheet: 1 }), '');
+  document.body.append(o.el);
+  o.close = close;
+  return o;
+}
+/** A yes/no question in the app's own box. fn may answer what to do once the box is gone (a function). */
+function ask(msg, yes, fn, danger) {
+  sheet(msg, h('div', { class: 'small muted' }), (close) => [
+    h('button', { class: 'btn', onclick: close }, 'Cancel'),
+    h('button', { class: 'btn primary', style: danger === false ? '' : 'background:var(--red);border-color:var(--red)', onclick: (e) => busy(e.currentTarget, async () => {
+      const next = await fn();
+      await close();
+      if (typeof next === 'function') next();
+    }) }, yes)]);
+}
+
+/* ---------- Drawing ---------- */
+function render() {
+  const app = document.getElementById('app');
+  if (!D) return;
+  // Keep the cursor where it was when the page is drawn again.
+  const a = document.activeElement;
+  const focus = a && a.dataset && a.dataset.k ? { k: a.dataset.k, s: a.selectionStart, e: a.selectionEnd } : null;
+  const y = scrollY;
+  app.innerHTML = '';
+  const p = page();
+  if (p && UI.pageId !== p.id) { UI.pageId = p.id; store.set('pm-page', p.id); }
+  app.append(topbar(p));
+  const main = h('main');
+  if (UI.view === 'settings' && isAdmin()) main.append(settingsView());
+  else if (!p) main.append(h('div', { class: 'empty' }, isAdmin()
+    ? ['No pages yet. ', h('button', { class: 'btn small primary', onclick: () => editPage(null) }, '+ Add a page')]
+    : 'No pages for you yet. Ask Orwah.'));
+  else if (UI.view === 'card' && cardById(UI.cardId)) main.append(cardView(cardById(UI.cardId)));
+  else if (UI.view === 'info') main.append(infoView(p));
+  else main.append(listView(p));
+  app.append(main);
+  if (focus) {
+    const el = app.querySelector('[data-k="' + focus.k + '"]');
+    if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(focus.s, focus.e); } catch (e) { /* not text */ } }
+  }
+  if (Math.abs(scrollY - y) > 1) scrollTo(0, y);
+}
+
+function topbar(p) {
+  return h('div', { class: 'topbar' },
+    h('div', { class: 'brand' }, 'PAGES', h('small', null, 'Manager')),
+    p ? h('button', { class: 'picker', onclick: pickPage, 'aria-label': 'Pick a page' },
+      h('span', { class: 'dot', style: 'background:' + p.color }, initial(p.name)), h('span', { class: 'nm' }, p.name), h('span', null, '▾')) : h('div', { class: 'grow' }),
+    h('button', { class: 'me', title: me().name, onclick: meMenu }, initial(me().name)));
+}
+
+function pickPage() {
+  const w = sheet('Pages', h('div', { class: 'list' },
+    myPages().map((p) => h('div', { class: 'lrow', onclick: async () => {
+      await w.close();
+      flushSaves();
+      UI.pageId = p.id; store.set('pm-page', p.id); UI.view = 'list'; UI.depth = 0;
+      history.replaceState(navState(), '');
+      render(); scrollTo(0, 0);
+    } },
+      h('div', { class: 'av', style: 'background:' + p.color }, initial(p.name)),
+      h('div', { class: 'grow' }, h('b', { dir: 'auto' }, p.name), h('div', { class: 'small muted' }, D.cards.filter((c) => c.pageId === p.id && !R.isApproved(c, p)).length + ' in work')),
+      p.id === UI.pageId ? h('span', { class: 'st gold' }, 'Open') : null)),
+    isAdmin() ? h('button', { class: 'btn ghost', onclick: async () => { await w.close(); editPage(null); } }, '+ Add a page') : null));
+}
+
+function meMenu() {
+  const w = sheet(me().name + (isAdmin() ? ' · Admin' : ''), h('div', { class: 'list' },
+    isAdmin() ? h('div', { class: 'lrow', onclick: async () => { await w.close(); if (UI.view !== 'settings') go('settings'); } }, '⚙︎', h('b', { class: 'grow' }, 'Settings'), h('span', { class: 'muted small' }, 'Pages, users')) : null,
+    h('div', { class: 'lrow', onclick: async () => { await w.close(); changePassword(); } }, '🔑', h('b', { class: 'grow' }, 'Change my password')),
+    h('div', { class: 'lrow', onclick: async () => { await w.close(); ask('Sign out?', 'Sign out', signOut, false); } }, '⎋', h('b', { class: 'grow' }, 'Sign out'))));
+}
+
+function changePassword() {
+  const f = { old: '', next: '' };
+  sheet('Change my password', h('div', null,
+    h('div', { class: 'field' }, h('label', null, 'Current password'), h('input', { class: 'in', type: 'password', autocomplete: 'current-password', oninput: (e) => { f.old = e.target.value; } })),
+    h('div', { class: 'field' }, h('label', null, 'New password'), h('input', { class: 'in', type: 'password', autocomplete: 'new-password', oninput: (e) => { f.next = e.target.value; } }),
+      h('div', { class: 'hint' }, 'At least 8 characters. Your other devices are signed out.'))),
+  (close) => [h('button', { class: 'btn', onclick: close }, 'Cancel'),
+    h('button', { class: 'btn primary', onclick: (e) => busy(e.currentTarget, async () => {
+      await api('me.password', { old: f.old, new: f.next });
+      await close();
+      toast('Password changed');
+    }) }, 'Change')]);
+}
+
+/* ---------- Where a card stands, in one line ---------- */
+function stateOf(c) {
+  const p = pageOf(c);
+  const when = c.publishAt ? ' · ' + niceTime(c.publishAt) : ' · no time yet';
+  if (c.status === 'posted') return ['Posted', 'green'];
+  if (R.isApproved(c, p)) {
+    if (c.publishAt && c.publishAt <= dubaiNow()) return ['Time passed, not posted yet · ' + niceTime(c.publishAt), 'orange'];
+    return [(c.status === 'approved' ? 'Approved' : 'Ready') + when, 'green'];
+  }
+  if (!c.output.length) return ['Waiting for output', ''];
+  if (c.kind === 'post' && !c.caption.trim()) return ['Waiting for caption', 'orange'];
+  return [isAdmin() ? 'Ready for your approval' : 'Waiting for approval', 'gold'];
+}
+
+/* ---------- A page: Posts, Stories, Campaigns ---------- */
+function listView(p) {
+  const cards = D.cards.filter((c) => c.pageId === p.id);
+  const of = (k) => cards.filter((c) => c.kind === k);
+  const open = (k) => of(k).filter((c) => !R.isApproved(c, p)).length;
+  // In work: not approved yet. Approved: Orwah's final OK (what is posted stays here, marked, at the end).
+  const filters = [['work', 'In work'], ['approved', 'Approved']];
+  const match = (c) => (UI.filter === 'approved' ? R.isApproved(c, p) : !R.isApproved(c, p));
+  const sortKey = (c) => (c.status === 'posted' ? '2' : '1') + (c.publishAt || '9999');
+  const list = of(UI.kind).filter(match).sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || b.id.localeCompare(a.id));
+  const canNew = R.canCreateAny(me());
+  return h('div', null,
+    h('div', { class: 'ph' }, h('h1', { dir: 'auto' }, p.name),
+      h('button', { class: 'btn small ghost', onclick: () => go('info') }, 'ⓘ Info'),
+      canNew ? h('button', { class: 'btn primary small', onclick: (e) => newCard(p, e.currentTarget) }, '+ ' + KIND1[UI.kind]) : null),
+    h('div', { class: 'seg' }, KINDS_UI.map(([k, l]) => h('button', { class: UI.kind === k ? 'on' : '', onclick: () => { UI.kind = k; render(); } }, l, open(k) ? h('span', { class: 'n' }, open(k)) : null))),
+    h('div', { class: 'chips' }, filters.map(([v, l]) => h('button', { class: 'chip' + (UI.filter === v ? ' on' : ''), onclick: () => { UI.filter = v; render(); } }, l))),
+    list.length ? h('div', { class: 'grid' }, list.map(cardTile)) : h('div', { class: 'empty' }, 'Nothing here.' + (canNew && UI.filter === 'work' ? ' Tap + ' + KIND1[UI.kind] + ' to make one.' : '')));
+}
+
+function cardTile(c) {
+  const [label, cls] = stateOf(c);
+  const files = c.output.length ? c.output : c.raw;
+  const pics = files.slice(0, 4);
+  return h('div', { class: 'card', onclick: () => go('card', { cardId: c.id }) },
+    h('div', { class: 'top' }, h('b', { style: 'color:var(--ink)' }, c.id), h('span', null, '· ' + KIND1[c.kind]), h('span', { class: 'grow' }),
+      c.output.length ? h('span', { class: 'st green' }, '✓ Output') : c.scratch ? h('span', { class: 'st purple' }, 'From scratch') : h('span', { class: 'st' }, 'Raw only')),
+    h('h3', { dir: 'auto' }, c.title || 'No title'),
+    pics.length ? h('div', { class: 'thumbs' }, pics.map((f, i) => h('div', { class: 'thumb', style: f.type === 'image' || f.thumbSrc ? bg(f.thumbSrc || f.src) : '' },
+      f.type === 'link' ? 'Link ↗' : f.type === 'file' ? 'File' : null,
+      f.type === 'video' ? h('span', { class: 'play' }, '▶') : null,
+      i === 3 && files.length > 4 ? h('span', { class: 'more' }, '+' + (files.length - 4)) : null))) : null,
+    c.platforms.length ? h('div', { class: 'pfs' }, c.platforms.map((x) => h('span', { class: 'pf' }, x))) : null,
+    h('span', { class: 'st ' + cls }, label));
+}
+
+function newCard(p, btn) {
+  const both = R.canCreate(me(), true) && R.canCreate(me(), false);
+  if (!both) { busy(btn, () => makeCard(p, R.canCreate(me(), true))); return; }
+  // Both ways allowed: with raw data (it starts from what is uploaded), or from scratch (the instructions and the page's info).
+  const pick = (scratch) => async (e) => { const row = e.currentTarget; if (row.dataset.busy) return; row.dataset.busy = 1; await w.close(); busy(null, () => makeCard(p, scratch)); };
+  const w = sheet('New ' + KIND1[UI.kind].toLowerCase(), h('div', { class: 'list' },
+    h('div', { class: 'lrow', onclick: pick(false) }, h('b', { class: 'grow' }, 'With raw data'), h('span', { class: 'small muted' }, 'photos, videos, links')),
+    h('div', { class: 'lrow', onclick: pick(true) }, h('b', { class: 'grow' }, 'From scratch'), h('span', { class: 'small muted' }, 'no raw data'))));
+}
+
+async function makeCard(p, scratch) {
+  const c = putCard(await api('card.create', { pageId: p.id, kind: UI.kind, scratch }));
+  UI.filter = 'work';
+  go('card', { cardId: c.id });
+}
+
+/* ---------- The card: raw data and output in one box, instructions, caption, time ---------- */
+function cardView(c) {
+  const p = pageOf(c);
+  const u = me();
+  const [label, cls] = stateOf(c);
+  const ta = (k, rows, ok, ph) => h('textarea', { class: 'in', rows, dir: 'auto', disabled: !ok, placeholder: ph || '', value: c[k], 'data-k': k,
+    oninput: (e) => setField(c, k, e.target.value), onblur: () => sendSave(c.id) });
+  if (!history_[c.id]) {
+    history_[c.id] = { loading: true, log: [] };
+    api('card.get', { id: c.id }).then((g) => {
+      history_[c.id] = { log: g.log };
+      const box = document.getElementById('hist');
+      if (box && UI.cardId === c.id) box.replaceWith(historyBox(c));
+    }).catch(() => { delete history_[c.id]; });
+  }
+  const time = (c.publishAt || '').split(' ');
+  const setTime = (d, t) => setField(c, 'publishAt', d ? d + ' ' + (t || '18:00') : '', true);
+  return h('div', null,
+    h('button', { class: 'back', onclick: goBack }, '‹ ' + p.name + ' · ' + KINDS_UI.find((k) => k[0] === c.kind)[1]),
+    h('div', { class: 'row', style: 'margin-bottom:10px' }, h('b', null, c.id), h('span', { class: 'st ' + cls }, label),
+      c.scratch ? h('span', { class: 'st purple' }, 'From scratch') : null, h('span', { id: 'saving', class: 'saving', onclick: (e) => { if (e.currentTarget.classList.contains('bad')) flushSaves(); } })),
+    h('div', { class: 'sec' },
+      h('input', { class: 'in', dir: 'auto', value: c.title, disabled: !R.canBrief(u, c), placeholder: 'Title, e.g. Deep clean before Eid', style: 'font-weight:600;margin-bottom:10px', 'data-k': 'title',
+        oninput: (e) => setField(c, 'title', e.target.value), onblur: () => sendSave(c.id) }),
+      h('div', { class: 'checks', style: 'margin-bottom:12px' }, R.PLATFORMS.map((x) => h('label', { class: 'check' },
+        h('input', { type: 'checkbox', checked: c.platforms.indexOf(x) >= 0, disabled: !R.canPlatforms(u, c),
+          onchange: (e) => setField(c, 'platforms', e.target.checked ? c.platforms.concat([x]) : c.platforms.filter((y) => y !== x), true) }), x))),
+      // One box: what the work starts from, and what came out of it, side by side. Both stay.
+      h('div', { class: 'io' },
+        filesCol(c, 'raw', 'Raw data', R.canRaw(u, c)),
+        filesCol(c, 'output', 'Output', R.canOutput(u, c)))),
+    h('div', { class: 'sec' }, h('h2', null, 'Instructions'), ta('instructions', 4, R.canBrief(u, c), 'What to make, the headline, the reference, what to avoid…')),
+    c.kind === 'post' ? h('div', { class: 'sec' }, h('h2', null, 'Caption', h('span', { class: 'grow' }), c.caption ? h('button', { class: 'btn small ghost', onclick: () => copy(c.caption) }, 'Copy') : null),
+      ta('caption', 5, R.canCaption(u, c), 'The caption that goes out with the post.')) : null,
+    h('div', { class: 'sec' }, h('h2', null, 'Publish', h('span', { class: 'grow' }), h('span', { class: 'small muted', style: 'text-transform:none;letter-spacing:0;font-weight:500' }, 'Dubai time')),
+      h('div', { class: 'two' },
+        h('input', { class: 'in', type: 'date', disabled: !R.canSchedule(u, c), value: time[0] || '', 'aria-label': 'Day',
+          onchange: (e) => setTime(e.target.value, time[1]) }),
+        h('input', { class: 'in', type: 'time', disabled: !R.canSchedule(u, c) || !c.publishAt, value: time[1] || '', 'aria-label': 'Time',
+          onchange: (e) => { if (e.target.value) setTime(time[0], e.target.value); } })),
+      h('div', { class: 'hint' }, R.needsOk(p) ? 'This page needs your approval before it goes out.' : 'This page needs no approval: it goes out once it is ready.'),
+      c.status === 'posted' ? h('input', { class: 'in', dir: 'ltr', style: 'margin-top:10px', value: c.postLink, disabled: !R.canPostLink(u, c), placeholder: 'The post link: https://…', 'data-k': 'postLink',
+        // Saved when the box is left (a half-typed link isn't a link yet).
+        oninput: (e) => { c.postLink = e.target.value.trim(); }, onchange: (e) => setField(c, 'postLink', e.target.value.trim(), true) }) : null,
+      c.status === 'posted' && c.postLink && !R.canPostLink(u, c) ? h('a', { href: c.postLink, target: '_blank', rel: 'noopener', class: 'small' }, 'The post ↗') : null),
+    h('div', { class: 'sec' }, h('h2', null, 'History'), historyBox(c)),
+    cardFoot(c, p));
+}
+
+function historyBox(c) {
+  const hs = history_[c.id];
+  return h('div', { class: 'history', id: 'hist' }, !hs || hs.loading ? 'Loading…'
+    : hs.log.length ? hs.log.map((l) => h('div', null, h('b', null, l.who), ' ' + l.what + ' · ' + niceWhen(l.at))) : 'Nothing yet.');
+}
+
+function copy(text) {
+  const done = () => toast('Caption copied');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallback());
+  else fallback();
+  function fallback() {
+    const t = h('textarea', { style: 'position:fixed;opacity:0' }, text);
+    document.body.append(t); t.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('Could not copy: select the text and copy it.'); }
+    t.remove();
+  }
+}
+
+/** Runs a card action on the server and shows the card it sends back. */
+async function act(c, action, payload, msg) {
+  await sendSave(c.id);
+  putCard(await api(action, Object.assign({ id: c.id }, payload || {})));
+  render();
+  if (msg) toast(msg);
+}
+
+function refreshFoot(c) {
+  const old = document.querySelector('.foot');
+  if (UI.view !== 'card' || UI.cardId !== c.id) return;
+  const next = cardFoot(c, pageOf(c));
+  if (old && next) old.replaceWith(next); else if (old) old.remove(); else if (next) document.getElementById('app').append(next);
+}
+
+function cardFoot(c, p) {
+  const u = me();
+  const b = [];
+  if (R.canDelete(u)) b.push(h('button', { class: 'btn ghost danger', onclick: () => ask('Delete ' + c.id + '? Its files go too.', 'Delete', async () => {
+    await api('card.delete', { id: c.id });
+    D.cards = D.cards.filter((x) => x.id !== c.id);
+    delete saves[c.id];
+    toast('Deleted');
+    return goBack;
+  }) }, 'Delete'));
+  if (c.status !== 'posted' && R.can(u, 'approve') && R.needsOk(p)) {
+    b.push(c.status === 'approved'
+      ? h('button', { class: 'btn', onclick: (e) => busy(e.currentTarget, () => act(c, 'card.unapprove')) }, 'Take approval back')
+      : h('button', { class: 'btn good', disabled: !R.isReady(c), title: R.isReady(c) ? '' : 'Output' + (c.kind === 'post' ? ' and caption' : '') + ' first',
+        onclick: (e) => busy(e.currentTarget, () => act(c, 'card.approve', null, 'Approved ✓')) }, '✓ Approve'));
+  }
+  if (R.can(u, 'posted')) {
+    b.push(c.status === 'posted'
+      ? h('button', { class: 'btn', onclick: (e) => busy(e.currentTarget, () => act(c, 'card.unposted')) }, 'Not posted')
+      : !R.isApproved(c, p) ? null : h('button', { class: 'btn gold', onclick: (e) => busy(e.currentTarget, () => act(c, 'card.posted', null, 'Posted ✓')) }, 'Mark posted'));
+  }
+  return b.length ? h('div', { class: 'foot' }, h('div', { class: 'inner' }, b)) : null;
+}
+
+/* ---------- Files: uploaded straight to the bucket (with a small picture for the lists), links, a viewer ---------- */
+const ups = {}; // card id + box → files on their way: [{ name, pct }]
+let uploading = 0;
+function filesCol(c, key, title, ok) {
+  const files = c[key];
+  const going = ups[c.id + key] || [];
+  const pick = h('input', { type: 'file', multiple: true, style: 'display:none',
+    onchange: (e) => { const list = Array.from(e.target.files || []); e.target.value = ''; if (list.length) upload(c, key, list); } });
+  return h('div', { class: 'col ' + key },
+    h('div', { class: 'colh' }, title, files.length ? h('span', { class: 'muted' }, ' · ' + files.length) : null),
+    h('div', { class: 'files' },
+      files.map((f) => fileTile(c, key, f, ok)),
+      going.map((g) => h('div', { class: 'tile up' }, g.name.slice(0, 24), h('div', { class: 'bar', style: 'width:' + Math.round(g.pct * 100) + '%' }))),
+      ok ? [h('button', { class: 'tile add', onclick: () => pick.click() }, '+ File'), h('button', { class: 'tile add', onclick: () => addLink(c, key) }, '+ Link'), pick] : null,
+      !ok && !files.length && !going.length ? h('span', { class: 'small muted' }, key === 'raw' && c.scratch ? 'From scratch: no raw data. The instructions and the page\'s info are the start.' : 'Nothing yet') : null));
+}
+
+function fileTile(c, key, f, ok) {
+  const pic = f.type === 'image' ? f.thumbSrc || f.src : f.type === 'video' ? f.thumbSrc : '';
+  const label = f.type === 'link' ? (f.name || f.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) + ' ↗' : f.type === 'file' || (f.type === 'video' && !pic) ? f.name : null;
+  return h('a', { class: 'tile' + (pic ? '' : ' file'), href: f.url || f.src || '#', target: '_blank', rel: 'noopener', style: bg(pic), title: f.name + ' · ' + userName(f.by),
+    onclick: (e) => { if (f.type === 'image' || f.type === 'video') { e.preventDefault(); viewer(f); } } },
+    label, f.type === 'video' ? h('span', { class: 'play' }, '▶') : null,
+    ok ? h('button', { class: 'x', title: 'Take it off', 'aria-label': 'Take it off', onclick: (e) => {
+      e.preventDefault(); e.stopPropagation();
+      busy(e.currentTarget, () => act(c, 'file.remove', { key, fileId: f.id }, 'Taken off'));
+    } }, '✕') : null);
+}
+
+function viewer(f) {
+  sheet('', (close) => [
+    h('div', { class: 'vbar' }, h('span', { class: 'nm' }, f.name),
+      h('a', { class: 'btn small', href: f.src, target: '_blank', rel: 'noopener' }, 'Open original'),
+      h('button', { class: 'btn small', onclick: close, 'aria-label': 'Close' }, '✕')),
+    h('div', { class: 'vbody', onclick: (e) => { if (e.target.classList.contains('vbody')) close(); } },
+      f.type === 'video' ? h('video', { src: f.src, controls: true, playsinline: true, autoplay: true, poster: f.thumbSrc || null }) : h('img', { src: f.src, alt: f.name }))
+  ], null, { viewer: true });
+}
+
+function addLink(c, key) {
+  const f = { url: '' };
+  const w = sheet('Add a link', h('div', null, h('input', { class: 'in', dir: 'ltr', type: 'url', placeholder: 'https://…', oninput: (e) => { f.url = e.target.value.trim(); } }),
+    h('div', { class: 'hint' }, 'A Drive folder, a big video, a reference…')), (close) => [
+    h('button', { class: 'btn', onclick: close }, 'Cancel'),
+    h('button', { class: 'btn primary', onclick: (e) => busy(e.currentTarget, async () => {
+      if (!R.cleanUrl(f.url)) throw new Error('Paste a link that starts with https://');
+      await act(c, 'file.add', { key, files: [{ url: f.url }] });
+      await close();
+    }) }, 'Add')]);
+  setTimeout(() => { const i = w.el.querySelector('input'); if (i) i.focus(); }, 50);
+}
+
+async function upload(c, key, list) {
+  const big = list.filter((f) => f.size > MAX_FILE);
+  if (big.length) toast(big.map((f) => f.name).join(', ') + ': bigger than 50 MB. Add a link to it instead (Drive, WeTransfer…).', 6000);
+  list = list.filter((f) => f.size <= MAX_FILE && f.size > 0);
+  if (!list.length) return;
+  const slot = c.id + key;
+  const going = list.map((f) => ({ name: f.name, pct: 0 }));
+  ups[slot] = (ups[slot] || []).concat(going);
+  uploading++;
+  render();
+  const done = [];
+  const failed = [];
+  const redraw = () => { if (UI.view === 'card' && UI.cardId === c.id) render(); };
+  for (let i = 0; i < list.length; i++) {
+    const file = list[i];
+    try {
+      const thumb = await makeThumb(file);
+      const up = await api('file.upload', { id: c.id, key, name: file.name, size: file.size, type: file.type, thumb: !!thumb });
+      let last = 0;
+      await putFile(up.url, file, (x) => { going[i].pct = x; if (x - last > 0.05 || x === 1) { last = x; redraw(); } });
+      let thumbPath = '';
+      if (thumb) { try { await putFile(up.thumbUrl, thumb); thumbPath = up.thumbPath; } catch (e) { /* the list shows the full picture */ } }
+      done.push({ path: up.path, thumb: thumbPath, name: file.name });
+    } catch (e) {
+      failed.push(file.name + ': ' + e.message);
+    }
+  }
+  try {
+    if (done.length) putCard(await api('file.add', { id: c.id, key, files: done }));
+  } catch (e) {
+    failed.push(e.message);
+  } finally {
+    ups[slot] = (ups[slot] || []).filter((g) => going.indexOf(g) < 0);
+    uploading--;
+    redraw();
+  }
+  if (failed.length) toast('Not uploaded: ' + failed.join(' · '), 7000);
+  else toast(done.length + (done.length > 1 ? ' files' : ' file') + ' uploaded');
+}
+
+/** Sends a file to a signed upload link, with its progress. */
+function putFile(url, blob, onPct) {
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', url);
+    x.setRequestHeader('x-upsert', 'false');
+    const fd = new FormData();
+    fd.append('cacheControl', '31536000');
+    fd.append('', blob, blob.name || 'thumb.jpg');
+    if (onPct) x.upload.onprogress = (e) => { if (e.lengthComputable) onPct(e.loaded / e.total); };
+    x.onload = () => {
+      if (x.status >= 200 && x.status < 300) { if (onPct) onPct(1); res(); return; }
+      let why = '';
+      try { why = JSON.parse(x.responseText).message || ''; } catch (e) { /* not JSON */ }
+      rej(new Error(/maximum allowed size|too large/i.test(why) || x.status === 413 ? 'bigger than 50 MB' : 'the upload failed (' + x.status + ')'));
+    };
+    x.onerror = () => rej(new Error('the connection dropped'));
+    x.send(fd);
+  });
+}
+
+/** A small JPEG of a picture or of a video's first moment, for the lists (null if it can't be made). */
+function makeThumb(file) {
+  const isImg = /^image\//.test(file.type);
+  const isVid = /^video\//.test(file.type);
+  if (!isImg && !isVid) return Promise.resolve(null);
+  return new Promise((res) => {
+    const url = URL.createObjectURL(file);
+    let done = false;
+    const end = (blob) => { if (done) return; done = true; URL.revokeObjectURL(url); res(blob); };
+    const draw = (el, w, hh) => {
+      try {
+        const s = Math.min(1, 480 / Math.max(w, hh));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(w * s)); cv.height = Math.max(1, Math.round(hh * s));
+        cv.getContext('2d').drawImage(el, 0, 0, cv.width, cv.height);
+        cv.toBlob((b) => end(b), 'image/jpeg', 0.8);
+      } catch (e) { end(null); }
+    };
+    setTimeout(() => end(null), 8000);
+    if (isImg) {
+      const img = new Image();
+      img.onload = () => draw(img, img.naturalWidth, img.naturalHeight);
+      img.onerror = () => end(null);
+      img.src = url;
+    } else {
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'auto';
+      v.onloadeddata = () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); };
+      v.onseeked = () => draw(v, v.videoWidth, v.videoHeight);
+      v.onerror = () => end(null);
+      v.src = url;
+    }
+  });
+}
+
+/* ---------- A page's info: what the agents read ---------- */
+function infoView(p) {
+  const agents = D.users.filter((u) => u.kind === 'agent' && (u.pages === 'all' || (Array.isArray(u.pages) && u.pages.indexOf(p.id) >= 0)));
+  return h('div', null,
+    h('button', { class: 'back', onclick: goBack }, '‹ ' + p.name),
+    h('div', { class: 'ph' }, h('h1', null, 'Info'), isAdmin() ? h('button', { class: 'btn small', onclick: () => editPage(p) }, 'Edit') : null),
+    h('div', { class: 'sec' }, h('h2', null, 'For the agents'), h('div', { class: 'pre', dir: 'auto' }, p.info || h('span', { class: 'muted' }, 'Nothing written yet.'))),
+    h('div', { class: 'sec' }, h('h2', null, 'Pages and website'),
+      p.links.length || p.website ? h('div', { class: 'list' }, p.links.map((l) => h('a', { class: 'lrow', href: l.url, target: '_blank', rel: 'noopener', style: 'text-decoration:none;color:inherit' },
+        h('b', { style: 'min-width:90px' }, l.platform), h('span', { class: 'small muted grow', style: 'word-break:break-all' }, l.url), '↗')),
+        p.website ? h('a', { class: 'lrow', href: p.website, target: '_blank', rel: 'noopener', style: 'text-decoration:none;color:inherit' }, h('b', { style: 'min-width:90px' }, 'Website'), h('span', { class: 'small muted grow', style: 'word-break:break-all' }, p.website), '↗') : null)
+        : h('div', { class: 'small muted' }, 'None yet.')),
+    h('div', { class: 'sec' }, h('h2', null, 'Who works on it'),
+      agents.length ? h('div', { class: 'list' }, agents.map((u) => h('div', { class: 'row' },
+        h('div', { class: 'av', style: 'background:var(--purple);width:28px;height:28px;font-size:12px' }, initial(u.name)), h('b', null, u.name),
+        h('span', { class: 'small muted' }, R.CAN.filter(([k]) => u.can && u.can[k]).map(([, l]) => l.toLowerCase()).join(', ') || 'can only look'))))
+        : h('div', { class: 'small muted' }, 'Only you.')),
+    h('div', { class: 'sec' }, h('h2', null, 'Approval'), h('div', null, R.needsOk(p) ? 'Every card needs your approval before it goes out.' : 'No approval: a card goes out once it is ready.')));
+}
+
+function editPage(p) {
+  const isNew = !p;
+  const f = p ? JSON.parse(JSON.stringify(p)) : { name: '', color: COLORS[D.pages.length % COLORS.length], needsApproval: true, website: '', links: [{ platform: 'Instagram', url: '' }], info: '' };
+  const linksBox = h('div', { class: 'list' });
+  const drawLinks = () => {
+    linksBox.innerHTML = '';
+    f.links.forEach((l, i) => linksBox.append(h('div', { class: 'row', style: 'flex-wrap:nowrap' },
+      h('select', { class: 'in', style: 'width:118px;flex:none', onchange: (e) => { l.platform = e.target.value; } },
+        R.PLATFORMS.concat(R.PLATFORMS.indexOf(l.platform) < 0 ? [l.platform] : []).map((x) => h('option', { value: x, selected: l.platform === x ? 'selected' : null }, x))),
+      h('input', { class: 'in', dir: 'ltr', type: 'url', placeholder: 'https://…', value: l.url, style: 'flex:1;min-width:0', oninput: (e) => { l.url = e.target.value.trim(); } }),
+      h('button', { class: 'btn small ghost', onclick: () => { f.links.splice(i, 1); drawLinks(); } }, '✕'))));
+    linksBox.append(h('button', { class: 'btn small ghost', onclick: () => { f.links.push({ platform: 'TikTok', url: '' }); drawLinks(); } }, '+ Another page'));
+  };
+  drawLinks();
+  sheet(isNew ? 'New page' : 'Edit ' + p.name, h('div', null,
+    h('div', { class: 'field' }, h('label', null, 'Name (the client)'), h('input', { class: 'in', dir: 'auto', value: f.name, placeholder: 'e.g. Sparkle Cleaning', oninput: (e) => { f.name = e.target.value; } })),
+    h('div', { class: 'field' }, h('label', null, 'Colour'), h('div', { class: 'row' }, COLORS.map((col) => h('button', { class: 'av', 'aria-label': col, style: 'width:28px;height:28px;border:2px solid ' + (f.color === col ? 'var(--ink)' : 'transparent') + ';background:' + col + ';cursor:pointer',
+      onclick: (e) => { f.color = col; e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => { b.style.borderColor = 'transparent'; }); e.currentTarget.style.borderColor = 'var(--ink)'; } })))),
+    h('div', { class: 'field' }, h('label', null, 'Info for the agents'), h('textarea', { class: 'in', rows: 6, dir: 'auto', value: f.info, placeholder: 'What they do, the tone, colours, what to always say, what never to say…', oninput: (e) => { f.info = e.target.value; } })),
+    h('div', { class: 'field' }, h('label', null, 'Their pages'), linksBox),
+    h('div', { class: 'field' }, h('label', null, 'Website'), h('input', { class: 'in', dir: 'ltr', type: 'url', value: f.website, placeholder: 'https://…', oninput: (e) => { f.website = e.target.value.trim(); } })),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: f.needsApproval !== false, onchange: (e) => { f.needsApproval = e.target.checked; } }), 'Needs my approval before anything goes out')),
+  (close) => [
+    !isNew ? h('button', { class: 'btn ghost danger', onclick: async () => {
+      await close();
+      const n = D.cards.filter((c) => c.pageId === p.id).length;
+      ask('Delete ' + p.name + (n ? ' and its ' + n + ' cards (with their files)?' : '?'), 'Delete', async () => {
+        await api('page.delete', { id: p.id });
+        D.pages = D.pages.filter((x) => x.id !== p.id);
+        D.cards = D.cards.filter((c) => c.pageId !== p.id);
+        if (UI.pageId === p.id) UI.pageId = '';
+        render();
+        toast('Deleted');
+      });
+    } }, 'Delete') : null,
+    h('button', { class: 'btn', onclick: close }, 'Cancel'),
+    h('button', { class: 'btn primary', onclick: (e) => busy(e.currentTarget, async () => {
+      if (!f.name.trim()) throw new Error('Write the name.');
+      const bad = f.links.find((l) => l.url && !R.cleanUrl(l.url));
+      if (bad) throw new Error(bad.platform + ': the link has to start with https://');
+      if (f.website && !R.cleanUrl(f.website)) throw new Error('The website has to start with https://');
+      const saved = await api('page.save', Object.assign({}, f, { links: f.links.filter((l) => l.url) }));
+      const i = D.pages.findIndex((x) => x.id === saved.id);
+      if (i >= 0) D.pages[i] = saved; else { D.pages.push(saved); D.pages.sort((a, b) => a.name.localeCompare(b.name)); }
+      await close();
+      if (isNew) { UI.pageId = saved.id; store.set('pm-page', saved.id); }
+      render();
+      toast(isNew ? 'Page added' : 'Saved');
+    }) }, isNew ? 'Add page' : 'Save')]);
+}
+
+/* ---------- Settings (the admin): pages and users ---------- */
+function settingsView() {
+  return h('div', null,
+    h('button', { class: 'back', onclick: goBack }, '‹ Back'),
+    h('div', { class: 'ph' }, h('h1', null, 'Settings')),
+    h('div', { class: 'sec' }, h('h2', null, 'Pages', h('span', { class: 'grow' }), h('button', { class: 'btn small', onclick: () => editPage(null) }, '+ Page')),
+      D.pages.length ? h('div', { class: 'list' }, D.pages.map((p) => h('div', { class: 'lrow', onclick: () => editPage(p) },
+        h('div', { class: 'av', style: 'background:' + p.color }, initial(p.name)),
+        h('div', { class: 'grow' }, h('b', { dir: 'auto' }, p.name), h('div', { class: 'small muted' }, p.links.map((l) => l.platform).join(' · ') || 'No pages yet')),
+        h('span', { class: 'st ' + (R.needsOk(p) ? 'gold' : '') }, R.needsOk(p) ? 'Approval' : 'No approval')))) : h('div', { class: 'small muted' }, 'No pages yet.')),
+    h('div', { class: 'sec' }, h('h2', null, 'Users', h('span', { class: 'grow' }), h('button', { class: 'btn small', onclick: () => editUser(null) }, '+ User')),
+      h('div', { class: 'list' }, D.users.map((u) => h('div', { class: 'lrow', onclick: () => editUser(u) },
+        h('div', { class: 'av', style: 'background:' + (u.kind === 'admin' ? 'var(--brand)' : 'var(--purple)') }, initial(u.name)),
+        h('div', { class: 'grow' }, h('b', null, u.name), h('div', { class: 'small muted' }, u.kind === 'admin' ? 'Admin · every page' :
+          'Agent · ' + (u.pages === 'all' ? 'every page' : u.pages.map((id) => (D.pages.find((p) => p.id === id) || {}).name).filter(Boolean).join(', ') || 'no pages'))),
+        h('span', { class: 'st ' + (u.kind === 'admin' ? '' : 'purple') }, u.kind === 'admin' ? 'Admin' : 'Agent'))))),
+    h('div', { class: 'note' }, 'Pages Manager is its own app: KATAL\'s data and people are not in it.'));
+}
+
+function showKey(u, key) {
+  sheet('API key for ' + u.name, h('div', null,
+    h('div', { class: 'key' }, key),
+    h('div', { class: 'hint', style: 'margin:8px 0 12px' }, 'Copy it now: it is shown only this once. The agent sends it as "Authorization: Bearer <key>". It opens only Pages Manager, nothing in KATAL.'),
+    h('div', { class: 'small muted' }, 'Server: ', h('span', { class: 'key', style: 'display:block;margin-top:4px' }, FN))),
+  (close) => [h('button', { class: 'btn', onclick: () => { copyText(key); } }, 'Copy'), h('button', { class: 'btn primary', onclick: close }, 'Done')]);
+}
+function copyText(t) { if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Copied'), () => toast('Select it and copy it.')); }
+
+function editUser(u) {
+  const isNew = !u;
+  const f = u ? JSON.parse(JSON.stringify(u)) : { name: '', kind: 'agent', username: '', pages: [], can: { output: true, caption: true }, instructions: '', password: '' };
+  if (f.pages === 'all') f.pages = D.pages.map((p) => p.id);
+  f.password = '';
+  const admin = f.kind === 'admin';
+  sheet(isNew ? 'New user' : u.name, h('div', null,
+    h('div', { class: 'two' },
+      h('div', { class: 'field' }, h('label', null, 'Name'), h('input', { class: 'in', value: f.name, placeholder: 'e.g. Gemini', oninput: (e) => { f.name = e.target.value; } })),
+      h('div', { class: 'field' }, h('label', null, 'Username'), h('input', { class: 'in', dir: 'ltr', value: f.username, placeholder: 'gemini', autocapitalize: 'off', oninput: (e) => { f.username = e.target.value.trim().toLowerCase(); } }))),
+    admin ? h('div', { class: 'note' }, 'The admin sees and changes everything.') : [
+      h('div', { class: 'field' }, h('label', null, 'Pages they work on'), D.pages.length ? h('div', { class: 'checks' }, D.pages.map((p) => h('label', { class: 'check' },
+        h('input', { type: 'checkbox', checked: f.pages.indexOf(p.id) >= 0, onchange: (e) => { f.pages = e.target.checked ? f.pages.concat([p.id]) : f.pages.filter((x) => x !== p.id); } }), p.name)))
+        : h('div', { class: 'small muted' }, 'Add a page first.')),
+      h('div', { class: 'field' }, h('label', null, 'What they can do'), h('div', { class: 'checks' }, R.CAN.map(([k, l]) => h('label', { class: 'check' },
+        h('input', { type: 'checkbox', checked: !!f.can[k], onchange: (e) => { f.can[k] = e.target.checked; } }), l))),
+        h('div', { class: 'hint' }, 'They read the cards and the info of their pages. Only you add pages and users.')),
+      h('div', { class: 'field' }, h('label', null, 'Their basic instructions'), h('textarea', { class: 'in', rows: 5, dir: 'auto', value: f.instructions, placeholder: 'What this agent does, step by step…', oninput: (e) => { f.instructions = e.target.value; } })),
+      !isNew ? h('div', { class: 'field' }, h('label', null, 'API key'), h('div', { class: 'row' }, h('span', { class: 'key grow' }, u.keyHint ? 'pmk_…' + u.keyHint : 'None'),
+        h('button', { class: 'btn small', onclick: () => ask('Make a new key for ' + u.name + '? The old one stops working.', 'New key', async () => {
+          const r = await api('user.key', { id: u.id });
+          Object.assign(u, r.user);
+          return () => showKey(u, r.key);
+        }, false) }, 'New key'))) : null],
+    h('div', { class: 'field' }, h('label', null, isNew ? 'Password (optional)' : 'New password (optional)'),
+      h('input', { class: 'in', type: 'password', autocomplete: 'new-password', placeholder: isNew || !u.hasPassword ? 'To sign in to the app' : 'Leave empty to keep it', oninput: (e) => { f.password = e.target.value; } }),
+      h('div', { class: 'hint' }, admin ? 'At least 8 characters.' : 'Only if they sign in to the app with the username. Agents use the API key.'))),
+  (close) => [
+    !isNew && !admin ? h('button', { class: 'btn ghost danger', onclick: async () => {
+      await close();
+      ask('Remove ' + u.name + '? Their key and sign-in stop working.', 'Remove', async () => {
+        await api('user.delete', { id: u.id });
+        D.users = D.users.filter((x) => x.id !== u.id);
+        render();
+        toast('Removed');
+      });
+    } }, 'Remove') : null,
+    h('button', { class: 'btn', onclick: close }, 'Cancel'),
+    h('button', { class: 'btn primary', onclick: (e) => busy(e.currentTarget, async () => {
+      if (!f.name.trim() || !f.username) throw new Error('Write the name and the username.');
+      if (f.password && f.password.length < 8) throw new Error('The password needs at least 8 characters.');
+      const all = D.pages.length && D.pages.every((p) => f.pages.indexOf(p.id) >= 0) && u && u.pages === 'all';
+      const r = await api('user.save', { id: u ? u.id : '', name: f.name, username: f.username, pages: all ? 'all' : f.pages, can: f.can, instructions: f.instructions, password: f.password || undefined });
+      const i = D.users.findIndex((x) => x.id === r.user.id);
+      if (i >= 0) D.users[i] = r.user; else D.users.push(r.user);
+      if (r.user.id === D.me.id) Object.assign(D.me, r.user);
+      await close();
+      render();
+      if (r.key) showKey(r.user, r.key);
+      else toast('Saved');
+    }) }, isNew ? 'Add user' : 'Save')]);
+}
+
+/* ---------- Sign-in ---------- */
+function loginView(msg) {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  const err = h('div', { class: 'err' }, msg || '');
+  const form = h('form', { onsubmit: (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('button');
+    busy(btn, async () => {
+      err.textContent = '';
+      try {
+        const r = await api('login', { username: form.username.value.trim(), password: form.password.value });
+        token = r.token;
+        store.set('pm-token', token);
+        await start();
+      } catch (x) { err.textContent = x.message; }
+    });
+  } },
+    h('div', { class: 'logo' }, 'PAGES', h('small', null, 'Manager')),
+    h('div', { class: 'field' }, h('label', null, 'Username'), h('input', { class: 'in', name: 'username', autocomplete: 'username', autocapitalize: 'off', required: true })),
+    h('div', { class: 'field' }, h('label', null, 'Password'), h('input', { class: 'in', name: 'password', type: 'password', autocomplete: 'current-password', required: true })),
+    err,
+    h('button', { class: 'btn primary', style: 'width:100%', type: 'submit' }, 'Sign in'));
+  app.append(h('div', { class: 'login' }, form));
+}
+function signedOut() {
+  token = ''; store.set('pm-token', null); D = null;
+  overlays.splice(0).forEach((o) => o.el.remove());
+  loginView('Please sign in again.');
+}
+async function signOut() {
+  flushSaves();
+  try { await api('logout'); } catch (e) { /* signed out here anyway */ }
+  token = ''; store.set('pm-token', null); D = null;
+  loginView();
+}
+
+async function start() {
+  if (!token) { loginView(); return; }
+  try {
+    await load();
+  } catch (e) {
+    if (!token) return; // signed out: the sign-in is showing
+    const app = document.getElementById('app');
+    app.innerHTML = '';
+    app.append(h('div', { class: 'boot' }, h('div', { style: 'text-align:center' }, h('p', null, e.message), h('button', { class: 'btn primary', onclick: () => start() }, 'Try again'))));
+    return;
+  }
+  // Opened again on the page it was on (a reload keeps the history step).
+  const s = history.state;
+  if (s && s.pm) {
+    armed = true;
+    UI.view = s.view; UI.cardId = s.cardId; UI.depth = s.depth;
+    if (s.sheet) history.replaceState(navState(), '');
+  } else {
+    UI.view = 'list'; UI.depth = 0;
+  }
+  render();
+}
+start();
+if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "pages-manager",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/rules.test.js",
+    "build": "node app/build.mjs",
+    "deploy": "node supabase/deploy.mjs"
+  }
+}
