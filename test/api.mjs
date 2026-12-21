@@ -90,6 +90,11 @@ await step('raw data: maker (own card) yes, gemini no, scratch card no', async (
   await no(makerKey, 'file.add', { id: card.id, key: 'raw', files: [{ url: 'javascript:1' }] }, /https/);
   await no(makerKey, 'file.add', { id: card.id, key: 'raw', files: [{ path: page.id + '/OTHER/raw/x.png' }] }, /not uploaded for this card/);
   await no(gemKey, 'file.add', { id: scratchCard.id, key: 'raw', files: [{ url: 'https://example.com' }] }, /from scratch/);
+  const ids = (await ok(admin, 'card.get', { id: card.id })).card.raw.map((f) => f.id);
+  await no(makerKey, 'file.order', { id: card.id, key: 'raw', order: [ids[0]] }, /every file id/);
+  await no(gemKey, 'file.order', { id: card.id, key: 'raw', order: ids }, /raw data/);
+  const c = await ok(makerKey, 'file.order', { id: card.id, key: 'raw', order: ids.slice().reverse() });
+  assert.deepEqual(c.raw.map((f) => f.id), ids.slice().reverse());
 });
 
 await step('brief: maker edits own title, gemini cannot', async () => {
@@ -118,6 +123,9 @@ await step('output + caption by gemini; approve only when ready, only admin', as
   await no(admin, 'card.approve', { id: card.id }, /caption/);
   c = await ok(gemKey, 'card.update', { id: card.id, caption: 'Hello caption' });
   assert.equal(c.caption, 'Hello caption');
+  const w = (await ok(museKey, 'cards.list', { state: 'work' })).cards.find((x) => x.id === card.id);
+  assert.equal(w.lastEdit.by, gem.id);
+  assert.equal(w.lastEdit.what, 'wrote the caption');
   await no(gemKey, 'card.approve', { id: card.id }, /approve/);
   await no(museKey, 'card.posted', { id: card.id }, /not approved/);
   c = await ok(admin, 'card.approve', { id: card.id });

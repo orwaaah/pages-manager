@@ -340,6 +340,7 @@ const actions: Record<string, (ctx: Ctx) => Promise<any>> = {
   /**
    * Cards for an agent: { page?, kind?, state? }. state: "work" (not approved yet), "approved", "due" (approved, not
    * posted, publish time reached), "todo" (what this user can do now). Newest first, up to 200.
+   * Each card also has lastEdit: { at, by, who, what } (the last line of its history).
    */
   async 'cards.list'({ user, p }) {
     return await withDb(async (db) => {
@@ -360,7 +361,18 @@ const actions: Record<string, (ctx: Ctx) => Promise<any>> = {
           (R.canCaption(user, c) && !c.caption.trim()) || (R.can(user, 'posted') && due(c)) ||
           (R.canApprove(user, c, byId[c.pageId])));
       } else if (state) throw new Fail('state: work, approved, due or todo.');
-      return { cards: await signFiles(cards.slice(0, 200)), pages, now };
+      cards = cards.slice(0, 200);
+      // The last line of each card's history: who did what, when.
+      const last: Record<string, Row> = {};
+      if (cards.length) {
+        for (const l of await db`select distinct on (card_id) card_id, user_id, who, what, at from pm.log
+          where card_id in ${db(cards.map((c) => c.id))} order by card_id, id desc`) last[l.card_id] = l;
+      }
+      const out = (await signFiles(cards)).map((c) => {
+        const l = last[c.id];
+        return Object.assign(c, { lastEdit: l ? { at: new Date(l.at).toISOString(), by: l.user_id, who: l.who, what: l.what } : null });
+      });
+      return { cards: out, pages, now };
     });
   },
 
@@ -466,6 +478,23 @@ const actions: Record<string, (ctx: Ctx) => Promise<any>> = {
     const up = await storage.from(BUCKET).upload(path, bytes, { contentType: mime, cacheControl: '31536000', upsert: false });
     if (up.error) throw up.error;
     return await actions['file.add']({ user, session: '', p: { id: p.id, key: p.key, files: [{ path, name }] } });
+  },
+
+  /** A new order for a box's files: { id, key, order: [every file id of that box, once each] }. */
+  async 'file.order'({ user, p }) {
+    const c = await withDb((db) => db.begin((tx) => changeCard(tx, user, p.id, async (c, page) => {
+      const key = checkFileKey(user, c, p.key);
+      const ids = c[key].map((f) => f.id);
+      const order = Array.isArray(p.order) ? p.order.map(String) : [];
+      if (order.length !== ids.length || new Set(order).size !== order.length || order.some((x: string) => ids.indexOf(x) < 0)) {
+        throw new Fail('order: every file id of the ' + COLS[key] + ' (' + ids.join(', ') + '), once each, in the new order.');
+      }
+      if (order.join() === ids.join()) return;
+      c[key] = order.map((x: string) => c[key].find((f) => f.id === x)!);
+      await addLog(tx, c, user, 'changed the order of the ' + COLS[key]);
+      if (key === 'output') await maybeReset(tx, user, c, page);
+    })));
+    return (await signFiles([c]))[0];
   },
 
   /** { id, key, fileId } */

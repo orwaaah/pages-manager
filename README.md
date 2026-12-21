@@ -37,13 +37,14 @@ The answer is `{ "ok": true, "data": … }` or `{ "ok": false, "error": "…" }`
 | Action | Payload | Gives |
 |---|---|---|
 | `me` | — | `me` (with your `instructions` and permissions), your `pages` (with their `info`, `links`, `website`), `now` (Dubai) |
-| `cards.list` | `page?`, `kind?` (`post`/`story`/`campaign`), `state?`: `work`, `approved`, `due` (approved, not posted, time reached), `todo` (what you can do now) | `cards`, `pages`, `now` |
+| `cards.list` | `page?`, `kind?` (`post`/`story`/`campaign`), `state?`: `work`, `approved`, `due` (approved, not posted, time reached), `todo` (what you can do now) | `cards` (each with `lastEdit`: `at`, `by`, `who`, `what`), `pages`, `now` |
 | `card.get` | `id` | `card`, `page`, `log` |
 | `card.create` | `pageId`, `kind`, `scratch` (true: no raw data), and optionally `title`, `instructions`, `caption`, `platforms`, `publishAt` | the card |
 | `card.update` | `id` and any of `title`, `instructions`, `platforms` (`["Instagram","TikTok"]`), `caption`, `publishAt` (`"2026-12-31 18:00"`, Dubai, `""` for none), `postLink` | the card |
 | `file.put` | `id`, `key` (`raw`/`output`), `name`, `data` (base64, up to 12 MB), `type?` | the card |
 | `file.upload` | `id`, `key`, `name`, `size` | `url` (send the file there with `PUT`, as form data), `path` — then `file.add` |
 | `file.add` | `id`, `key`, `files: [{ path, name }]` or `[{ url }]` (a link) | the card |
+| `file.order` | `id`, `key`, `order` (every file id of that box, once each, in the new order) | the card |
 | `file.remove` | `id`, `key`, `fileId` | the card |
 | `card.approve` / `card.unapprove` | `id` | the card |
 | `card.posted` | `id`, `postLink?` | the card |
