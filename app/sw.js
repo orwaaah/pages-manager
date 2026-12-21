@@ -18,6 +18,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  // Only the app itself is kept for offline (not a shared post's page).
+  if (req.mode === 'navigate' && !/\/(index\.html)?$/.test(url.pathname)) return;
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then((res) => {
       const copy = res.clone();

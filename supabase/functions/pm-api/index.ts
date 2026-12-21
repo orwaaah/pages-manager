@@ -109,7 +109,7 @@ type FileItem = { id: string; name: string; type: string; path?: string; thumb?:
 type Card = {
   id: string; pageId: string; kind: string; title: string; platforms: string[]; raw: FileItem[]; output: FileItem[];
   instructions: string; caption: string; publishAt: string; status: string; postLink: string; scratch: boolean;
-  createdBy: string; createdAt: string; updatedAt: string;
+  createdBy: string; createdAt: string; updatedAt: string; shared: boolean;
 };
 type Page = { id: string; name: string; color: string; info: string; links: { platform: string; url: string }[]; website: string; needsApproval: boolean };
 
@@ -123,7 +123,8 @@ const pageOut = (r: Row): Page => ({
 const cardOut = (r: Row): Card => ({
   id: r.id, pageId: r.page_id, kind: r.kind, title: r.title, platforms: r.platforms || [], raw: r.raw || [], output: r.output || [],
   instructions: r.instructions, caption: r.caption, publishAt: r.publish_at, status: r.status, postLink: r.post_link,
-  scratch: r.scratch, createdBy: r.created_by, createdAt: new Date(r.created_at).toISOString(), updatedAt: new Date(r.updated_at).toISOString()
+  scratch: r.scratch, createdBy: r.created_by, createdAt: new Date(r.created_at).toISOString(), updatedAt: new Date(r.updated_at).toISOString(),
+  shared: !!r.share_token
 });
 
 /** Adds a link to every file kept in the bucket (src, and thumbSrc for its small picture). */
@@ -543,6 +544,30 @@ const actions: Record<string, (ctx: Ctx) => Promise<any>> = {
     return { id: c.id };
   },
 
+  /** The card's share link (made once, the same after): whoever has it sees the output and the caption. The admin only. */
+  async 'card.share'({ user, p }) {
+    need(R.isAdmin(user), 'Only the admin shares cards.');
+    return await withDb((db) => db.begin(async (tx) => {
+      const [r] = await tx`select id, page_id, share_token from pm.cards where id = ${String(p.id || '')} for update`;
+      if (!r) throw new Fail('This card is not there any more.', 404);
+      if (r.share_token) return { token: r.share_token };
+      const token = randomText(24);
+      await tx`update pm.cards set share_token = ${token} where id = ${r.id}`;
+      await addLog(tx, { id: r.id, pageId: r.page_id }, user, 'made a share link');
+      return { token };
+    }));
+  },
+
+  /** Turns the share link off (the old link stops working). */
+  async 'card.unshare'({ user, p }) {
+    need(R.isAdmin(user), 'Only the admin shares cards.');
+    return await withDb((db) => db.begin(async (tx) => {
+      const [r] = await tx`update pm.cards set share_token = '' where id = ${String(p.id || '')} and share_token <> '' returning id, page_id`;
+      if (r) await addLog(tx, { id: r.id, pageId: r.page_id }, user, 'turned the share link off');
+      return { ok: true };
+    }));
+  },
+
   /* ----- Settings: the admin only ----- */
 
   /** { id?, name, color, info, links: [{ platform, url }], website, needsApproval } */
@@ -682,6 +707,35 @@ const actions: Record<string, (ctx: Ctx) => Promise<any>> = {
   }
 };
 
+/**
+ * A shared card, for anyone with its link (no sign-in): the output (with download links) and the caption, the title,
+ * the number, the platforms and the publish time. Never the raw data or the instructions.
+ */
+async function shareGet(p: Row) {
+  const token = String(p.token || '');
+  const gone = new Fail('This link is off, or the card is not there any more.', 404);
+  if (!/^[A-Za-z0-9_-]{24,64}$/.test(token)) throw gone;
+  const [r] = await withDb((db) => db`select c.*, g.name as page_name, g.color as page_color from pm.cards c join pm.pages g on g.id = c.page_id
+    where c.share_token = ${token}`);
+  if (!r) throw gone;
+  const c = cardOut(r);
+  c.raw = [];
+  await signFiles([c]);
+  const paths = c.output.filter((f) => f.path).map((f) => f.path!);
+  const dl: Record<string, string> = {};
+  if (paths.length) {
+    const { data, error } = await storage.from(BUCKET).createSignedUrls(paths, SIGN_SECONDS, { download: true });
+    if (error) throw error;
+    for (const d of data || []) if (d.path && d.signedUrl) dl[d.path] = d.signedUrl;
+  }
+  return {
+    id: c.id, kind: c.kind, title: c.title, platforms: c.platforms, publishAt: c.publishAt,
+    caption: c.kind === 'post' ? c.caption : '',
+    page: { name: r.page_name, color: r.page_color },
+    files: c.output.map((f) => ({ name: f.name, type: f.type, src: f.src || '', thumbSrc: f.thumbSrc || '', url: f.url || '', download: f.path ? dl[f.path] || '' : '' }))
+  };
+}
+
 /** Sign-in: { username, password } → { token }. After 8 wrong tries, that user waits 15 minutes. */
 async function login(p: Row) {
   const username = String(p.username || '').trim().toLowerCase();
@@ -717,6 +771,7 @@ Deno.serve(async (req) => {
   const p = body?.payload && typeof body.payload === 'object' ? body.payload : {};
   try {
     if (action === 'login') return reply({ ok: true, data: await login(p) });
+    if (action === 'share.get') return reply({ ok: true, data: await shareGet(p) });
     const fn = actions[action];
     if (!fn) return reply({ ok: false, error: 'Unknown action: ' + action }, 400);
     const who = await withDb((db) => whoIs(req, db));

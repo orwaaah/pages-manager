@@ -164,6 +164,25 @@ await step('admin adds raw data to a scratch card (then it is not from scratch)'
   assert.equal(c.scratch, false);
 });
 
+await step('share link: admin only; anyone with it sees the output and caption, not raw or instructions', async () => {
+  await no(gemKey, 'card.share', { id: card.id }, /admin/);
+  const { token } = await ok(admin, 'card.share', { id: card.id });
+  assert.equal((await ok(admin, 'card.share', { id: card.id })).token, token, 'the same link again');
+  const d = await ok('', 'share.get', { token });
+  assert.equal(d.id, card.id);
+  assert.equal(d.caption, 'Admin fix');
+  assert.equal(d.files.length, 1);
+  assert.ok(d.files[0].src && d.files[0].download, 'links to see and download');
+  assert.equal((await fetch(d.files[0].download)).status, 200);
+  const all = JSON.stringify(d);
+  assert.ok(!/Make it bright|example\.com\/ref|raw\.png/.test(all), 'no instructions or raw data');
+  assert.equal((await ok(admin, 'boot')).cards.find((x) => x.id === card.id).shared, true);
+  await no('', 'share.get', { token: 'x'.repeat(32) }, /link is off/);
+  await no(gemKey, 'card.unshare', { id: card.id }, /admin/);
+  await ok(admin, 'card.unshare', { id: card.id });
+  await no('', 'share.get', { token }, /link is off/);
+});
+
 await step('history, remove a file, delete', async () => {
   const g = await ok(admin, 'card.get', { id: card.id });
   assert.ok(g.log.length >= 8, 'history has the steps');

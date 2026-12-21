@@ -172,6 +172,7 @@ const KINDS_UI = [['post', 'Posts'], ['story', 'Stories'], ['campaign', 'Campaig
 const KIND1 = { post: 'Post', story: 'Story', campaign: 'Campaign' };
 const COLORS = ['#b39463', '#46658f', '#3d7a57', '#6c5da3', '#a3701f', '#b4483d', '#1a1815'];
 const MAX_FILE = 50 * 1024 * 1024;
+const SHARE_PAGE = /^https?:$/.test(location.protocol) ? new URL('share.html', location.href).href : 'https://orwaaah.github.io/pages-manager/share.html';
 
 /* ---------- Small helpers ---------- */
 const store = {
@@ -613,7 +614,8 @@ function cardView(c) {
   return h('div', null,
     h('button', { class: 'back', onclick: goBack }, '‹ ' + p.name + ' · ' + KINDS_UI.find((k) => k[0] === c.kind)[1]),
     h('div', { class: 'row', style: 'margin-bottom:10px' }, h('b', null, c.id), h('span', { class: 'st ' + cls }, label),
-      c.scratch ? h('span', { class: 'st purple' }, 'From scratch') : null, h('span', { id: 'saving', class: 'saving', onclick: (e) => { if (e.currentTarget.classList.contains('bad')) flushSaves(); } })),
+      c.scratch ? h('span', { class: 'st purple' }, 'From scratch') : null, h('span', { id: 'saving', class: 'saving', onclick: (e) => { if (e.currentTarget.classList.contains('bad')) flushSaves(); } }),
+      isAdmin() ? h('button', { class: 'btn small ghost', onclick: (e) => busy(e.currentTarget, () => shareCard(c)) }, c.shared ? '🔗 Shared' : '🔗 Share') : null),
     h('div', { class: 'sec' },
       h('input', { class: 'in', dir: 'auto', value: c.title, disabled: !R.canBrief(u, c), placeholder: 'Title, e.g. Deep clean before Eid', style: 'font-weight:600;margin-bottom:10px', 'data-k': 'title',
         oninput: (e) => setField(c, 'title', e.target.value), onblur: () => sendSave(c.id) }),
@@ -640,6 +642,30 @@ function cardView(c) {
       c.status === 'posted' && c.postLink && !R.canPostLink(u, c) ? h('a', { href: c.postLink, target: '_blank', rel: 'noopener', class: 'small' }, 'The post ↗') : null),
     h('div', { class: 'sec' }, h('h2', null, 'History'), historyBox(c)),
     cardFoot(c, p));
+}
+
+/** The card's share link: whoever has it sees the output and the caption (not the raw data or the instructions). */
+async function shareCard(c) {
+  const r = await api('card.share', { id: c.id });
+  c.shared = true;
+  render();
+  const link = SHARE_PAGE + '#' + r.token;
+  sheet('Share ' + c.id, h('div', null,
+    h('div', { class: 'key' }, link),
+    h('div', { class: 'hint', style: 'margin-top:8px' }, 'Whoever has this link sees the output and the caption, without signing in. Not the raw data or the instructions.')),
+  (close) => [
+    h('button', { class: 'btn ghost danger', onclick: async () => {
+      await close();
+      ask('Turn this link off? Whoever has it can\'t open it any more.', 'Turn off', async () => {
+        await api('card.unshare', { id: c.id });
+        c.shared = false;
+        delete history_[c.id];
+        render();
+        toast('Link turned off');
+      });
+    } }, 'Turn off'),
+    navigator.share ? h('button', { class: 'btn', onclick: () => navigator.share({ title: (c.title || c.id), url: link }).catch(() => {}) }, 'Share…') : null,
+    h('button', { class: 'btn primary', onclick: () => copyText(link) }, 'Copy link')]);
 }
 
 function historyBox(c) {
@@ -944,7 +970,15 @@ function showKey(u, key) {
     h('div', { class: 'small muted' }, 'Server: ', h('span', { class: 'key', style: 'display:block;margin-top:4px' }, FN))),
   (close) => [h('button', { class: 'btn', onclick: () => { copyText(key); } }, 'Copy'), h('button', { class: 'btn primary', onclick: close }, 'Done')]);
 }
-function copyText(t) { if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Copied'), () => toast('Select it and copy it.')); }
+function copyText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast('Copied'), fallback); else fallback();
+  function fallback() {
+    const x = h('textarea', { style: 'position:fixed;opacity:0' }, t);
+    document.body.append(x); x.select();
+    try { document.execCommand('copy'); toast('Copied'); } catch (e) { toast('Select it and copy it.'); }
+    x.remove();
+  }
+}
 
 function editUser(u) {
   const isNew = !u;

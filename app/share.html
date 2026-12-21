@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shared post · Pages Manager</title>
+<meta name="theme-color" content="#141311">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<style>
+:root {
+  --brand: #141311; --gold: #b39463; --gold-ink: #8a6d3f; --gold-soft: #f5efe4;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bg: #f6f4f0; --card: #fff; --ink: #1a1815; --muted: #8c867c; --line: #ebe7df; --soft: #f8f6f2;
+  --radius: 14px; --shadow: 0 1px 2px rgba(26,24,21,.04), 0 4px 14px rgba(26,24,21,.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--font); background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+button { font: inherit; }
+.top { background: var(--brand); color: #fff; display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; }
+.brand { font-weight: 750; letter-spacing: .08em; font-size: 14px; }
+.brand small { font-weight: 500; color: rgba(255,255,255,.6); letter-spacing: .02em; margin-left: 6px; }
+.pg { margin-left: auto; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; min-width: 0; }
+.pg .dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
+.pg span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+main { max-width: 720px; margin: 0 auto; padding: 16px 16px 40px; }
+.meta { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+h1 { font-size: 22px; margin: 0 0 10px; line-height: 1.25; }
+.pfs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.pf { font-size: 12px; font-weight: 600; background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 2px 8px; color: var(--muted); }
+.sec { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.sec h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+.sec h2 .grow { flex: 1; }
+.files { display: grid; gap: 12px; }
+.file img, .file video { display: block; width: 100%; max-height: 80vh; object-fit: contain; background: var(--soft); border-radius: 10px; border: 1px solid var(--line); }
+.file .row { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.file .row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link { display: flex; align-items: center; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--gold-ink); text-decoration: none; font-weight: 600; word-break: break-all; }
+.btn { border: 1px solid var(--line); background: var(--card); border-radius: 9px; min-height: 32px; padding: 0 12px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; }
+.caption { white-space: pre-wrap; word-break: break-word; unicode-bidi: plaintext; }
+.msg { text-align: center; color: var(--muted); padding: 60px 16px; }
+.foot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 18px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--brand); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="top"><div class="brand">PAGES<small>Manager</small></div><div class="pg" id="pg"></div></div>
+<main id="main"><div class="msg">Loading…</div></main>
+<script>
+'use strict';
+// A card shared by its link: the output and the caption, for anyone with the link (no sign-in).
+const FN = window.PM_FN || 'https://gsalqgczyoekswljfemz.supabase.co/functions/v1/pm-api';
+const KIND1 = { post: 'Post', story: 'Story', campaign: 'Campaign' };
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const k in attrs || {}) {
+    const v = attrs[k];
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v);
+  }
+  const add = (c) => { if (c === null || c === undefined || c === false) return; if (Array.isArray(c)) c.forEach(add); else el.append(c.nodeType ? c : document.createTextNode(String(c))); };
+  kids.forEach(add);
+  return el;
+}
+function toast(msg) { const t = h('div', { class: 'toast' }, msg); document.body.append(t); setTimeout(() => t.remove(), 2200); }
+function niceTime(s) {
+  if (!s) return '';
+  const [d, t] = s.split(' ');
+  return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) + (t ? ' · ' + t + ' (Dubai)' : '');
+}
+function copy(text) {
+  const ok = () => toast('Caption copied');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+  function fallback() {
+    const t = h('textarea', { style: 'position:fixed;opacity:0' }, text);
+    document.body.append(t); t.select();
+    try { document.execCommand('copy'); ok(); } catch (e) { toast('Select the text and copy it.'); }
+    t.remove();
+  }
+}
+function show(d) {
+  document.title = (d.title || d.id) + ' · ' + d.page.name;
+  document.getElementById('pg').append(h('span', { class: 'dot', style: 'background:' + d.page.color }, (d.page.name || '?').charAt(0).toUpperCase()), h('span', { dir: 'auto' }, d.page.name));
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+  main.append(
+    h('div', { class: 'meta' }, d.id + ' · ' + KIND1[d.kind] + (d.publishAt ? ' · ' + niceTime(d.publishAt) : '')),
+    h('h1', { dir: 'auto' }, d.title || KIND1[d.kind]),
+    d.platforms.length ? h('div', { class: 'pfs' }, d.platforms.map((x) => h('span', { class: 'pf' }, x))) : null,
+    h('div', { class: 'sec' }, h('h2', null, d.kind === 'post' ? 'The post' : KIND1[d.kind]),
+      d.files.length ? h('div', { class: 'files' }, d.files.map((f) => f.type === 'link'
+        ? h('a', { class: 'link', href: f.url, target: '_blank', rel: 'noopener' }, (f.name || f.url) + ' ↗')
+        : h('div', { class: 'file' },
+          f.type === 'image' ? h('a', { href: f.src, target: '_blank', rel: 'noopener' }, h('img', { src: f.src, alt: f.name, loading: 'lazy' }))
+            : f.type === 'video' ? h('video', { src: f.src, controls: true, playsinline: true, preload: 'metadata', poster: f.thumbSrc || null })
+            : h('a', { class: 'link', href: f.src, target: '_blank', rel: 'noopener' }, f.name + ' ↗'),
+          h('div', { class: 'row' }, h('span', { class: 'nm' }, f.name), f.download ? h('a', { class: 'btn', href: f.download }, '⬇ Download') : null))))
+        : h('div', { class: 'msg', style: 'padding:20px' }, 'Nothing here yet.')),
+    d.caption ? h('div', { class: 'sec' }, h('h2', null, 'Caption', h('span', { class: 'grow' }), h('button', { class: 'btn', onclick: () => copy(d.caption) }, 'Copy')),
+      h('div', { class: 'caption', dir: 'auto' }, d.caption)) : null,
+    h('div', { class: 'foot' }, 'Shared from Pages Manager'));
+}
+function fail(msg) { document.getElementById('main').innerHTML = ''; document.getElementById('main').append(h('div', { class: 'msg' }, msg)); }
+(async () => {
+  const token = decodeURIComponent((location.hash || '').replace(/^#/, '')) || new URLSearchParams(location.search).get('t') || '';
+  if (!token) { fail('This link is not complete: ask for it again.'); return; }
+  try {
+    const r = await fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'share.get', payload: { token } }) });
+    const d = await r.json();
+    if (!d.ok) { fail(d.error || 'This link does not work.'); return; }
+    show(d.data);
+  } catch (e) {
+    fail('No connection. Check the internet and try again.');
+  }
+})();
+</script>
+</body>
+</html>

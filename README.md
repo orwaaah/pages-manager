@@ -9,6 +9,8 @@ own app: its own tables, server, sign-in and files. Nothing in it reaches KATAL.
   side by side (both kept), the **instructions**, the **caption** (posts only), the **publish time** (Dubai time),
   the platforms, and its history.
 - **In work / Approved**: approved = Orwah's final OK (on a page that needs no approval: output and caption are there).
+- **Share link** (the admin, on a card): whoever has the link sees the output (with Download) and the caption,
+  without signing in; never the raw data or the instructions. It works until it is turned off.
 - **Users** get pages, permissions (below) and basic instructions. Agents use an API key; anyone can also get a
   password to sign in to the app.
 

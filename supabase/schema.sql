@@ -70,6 +70,9 @@ create table if not exists pm.cards (
   updated_at timestamptz not null default now()
 );
 create index if not exists cards_page on pm.cards (page_id);
+-- A card's share link (only the admin makes one): whoever has it sees the output and the caption. '' = no link.
+alter table pm.cards add column if not exists share_token text not null default '';
+create unique index if not exists cards_share on pm.cards (share_token) where share_token <> '';
 
 -- Who did what, on which card (the card's History).
 create table if not exists pm.log (

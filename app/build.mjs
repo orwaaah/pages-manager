@@ -21,6 +21,8 @@ fs.mkdirSync(path.join(out, 'icons'), { recursive: true });
 fs.writeFileSync(path.join(out, 'index.html'), html);
 fs.writeFileSync(path.join(out, 'sw.js'), fs.readFileSync(path.join(here, 'sw.js'), 'utf8').replace('__VERSION__', version));
 fs.copyFileSync(path.join(here, 'manifest.webmanifest'), path.join(out, 'manifest.webmanifest'));
+// A shared card's page (Share link in the app): opened by anyone with its link, without the app.
+fs.copyFileSync(path.join(here, 'share.html'), path.join(out, 'share.html'));
 for (const f of fs.readdirSync(path.join(here, 'icons'))) fs.copyFileSync(path.join(here, 'icons', f), path.join(out, 'icons', f));
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 console.log('Built ' + out + ' (version ' + version + ')');
